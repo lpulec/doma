@@ -91,13 +91,20 @@ doma/
 └── docs/       # zadání a technická dokumentace
 ```
 
+## Rozhodnutí z kostry aplikace
+
+- **Migrace DB:** Flyway (`src/main/resources/db/migration`), `ddl-auto=validate`.
+- **API:** contract-first, ručně psaný `docs/openapi/service.yaml` (OpenAPI 3.1). Backend z něj generuje API interface (`openapi-generator-maven-plugin`, `interfaceOnly`), frontend TypeScript typy (`openapi-typescript`, skript `npm run generate:api`).
+- **Testy backendu:** integrační testy (`*IT`, maven-failsafe) s Testcontainers (`postgres:19`).
+- **E2E:** Playwright, mobilní a desktopový viewport.
+- **Lokální vývoj:** Docker Compose spouští jen PostgreSQL, BE a FE běží lokálně. Dev proxy `/api` → `localhost:8080`.
+- **Navigace:** spodní lišta pod 768 px, navigation rail od 768 px (Tailwind `md`).
+
 ## Doplní se během implementace
 
 Následující oblasti zatím nejsou rozhodnuté:
 
 - přihlašování a autorizace,
-- migrace databáze,
-- dokumentace API a generování klienta pro frontend,
 - integrace umělé inteligence (odhad ceny nákupu, nutriční hodnoty),
 - ukládání fotografií receptů,
 - nasazení, hosting a CI/CD,
