@@ -1,0 +1,1 @@
+Zde bude aktuální dokumentace aplikace. Bude postupně upravována s každým úkolem.
