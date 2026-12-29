@@ -28,7 +28,7 @@ Zdrojové soubory pro `frontend` se nacházejí ve složce `frontend/`. Tato pra
 
 6. **Hranice závislostí.** Feature smí importovat z `core` a `shared`, nikdy z jiné feature. `shared` neimportuje z `core` ani `features`. Kód přesuň do `shared` až ve chvíli, kdy ho potřebuje druhá feature.
 
-7. **Pojmenování.** Soubory v kebab-case bez typových přípon (`recipe-detail.ts` → `RecipeDetail`, `recipe-api.ts` → `RecipeApi`), výjimkou jsou `-guard`, `-interceptor` a `-pipe`. Prefix selektorů `doma-`. Žádné sběrné `utils.ts` nebo `helpers.ts`. Kód anglicky, texty v UI česky.
+7. **Pojmenování.** Soubory v kebab-case bez typových přípon (`recipe-detail.ts` → `RecipeDetail`, `recipe-api.ts` → `RecipeApi`), výjimkou jsou `-guard`, `-interceptor` a `-pipe`. Prefix selektorů `doma-`. Žádné sběrné `utils.ts` nebo `helpers.ts`. Kód a komentáře (včetně testů a e2e) anglicky, texty v UI česky.
 
 8. **Přísný TypeScript.** Zapnuté `strict` a `strictTemplates`, žádné `any` (použij `unknown`), žádné `!` bez zdůvodnění. `readonly` pro inputy, outputy a queries, `protected` pro členy používané jen šablonou. Formátování Prettier, lint angular-eslint.
 

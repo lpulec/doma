@@ -1,0 +1,1 @@
+-- Empty initial migration. The schema arrives with the first feature.

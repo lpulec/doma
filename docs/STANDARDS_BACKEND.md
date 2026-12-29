@@ -5,6 +5,7 @@ Zdrojové soubory pro `backend` se nacházejí ve složce `backend/`.
 Používá se `maven`.
 
 ## Coding styles
+- Komentáře v kódu (včetně SQL, testů a popisů v `docs/openapi/service.yaml`) piš anglicky
 - Max 120 znaků na řádek, max 1 000 řádků na soubor
 - Nikdy nepoužívej wildcard importy — vždy importuj konkrétní třídu
 - Žádná po sobě jdoucí velká písmena v názvech: HttpClient, ne HTTPClient
