@@ -100,6 +100,12 @@ doma/
 - **Lokální vývoj:** Docker Compose spouští jen PostgreSQL, BE a FE běží lokálně. Dev proxy `/api` → `localhost:8080`.
 - **Navigace:** spodní lišta pod 768 px, navigation rail od 768 px (Tailwind `md`).
 
+## CI and the image registry
+
+- **CI:** GitHub Actions, so far for the backend only, on the free tier.
+- **Registry:** GitHub Container Registry (`ghcr.io/lpulec/doma-backend`).
+- **Image:** the JAR is built on the runner, `backend/Dockerfile` packs it on `eclipse-temurin:27-jre`.
+
 ## Doplní se během implementace
 
 Následující oblasti zatím nejsou rozhodnuté:
@@ -107,5 +113,5 @@ Následující oblasti zatím nejsou rozhodnuté:
 - přihlašování a autorizace,
 - integrace umělé inteligence (odhad ceny nákupu, nutriční hodnoty),
 - ukládání fotografií receptů,
-- nasazení, hosting a CI/CD,
+- nasazení a hosting,
 - logování a monitoring.
