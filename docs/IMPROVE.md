@@ -1,0 +1,8 @@
+# Improve the harness
+Use this file after finishing a task. Find what the user asked you to correct in this session and add it to the chapter `What will need fixing` at the end of this file.
+
+## What will need fixing
+
+- FE routes do not belong in BE code. When the BE has to redirect the browser to an FE page, put the address into a setting.
+- Do not propose a database lock for simultaneous changes before checking that they touch the same rows. Look for a solution without locks first.
+- Do not write examples into a spec that cannot happen in production.

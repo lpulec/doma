@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: doma-backend
+  datasource:
+    url: ${DOMA_DB_URL:jdbc:postgresql://localhost:5432/doma}
+    username: ${DOMA_DB_USER:doma}
+    password: ${DOMA_DB_PASSWORD:doma}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  jackson:
+    # The contract has optional properties, not null ones, e.g. the e-mail of a child.
+    default-property-inclusion: non_null
+doma:
+  auth:
+    # FE page that explains a failed Google sign-in, see docs/openapi/service.yaml
+    google-failure-url: /prihlaseni?chyba=google
