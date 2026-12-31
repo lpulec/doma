@@ -1,4 +1,8 @@
 # Improve the harness
-Použij tento soubor po dokončení ukolu. Najdi co v teto session uzivatel po tobe pozadoval opravit a doplň do kapitoli `Co bude potřeba opravit` na konci tohoto souboru.
+Use this file after finishing a task. Find what the user asked you to correct in this session and add it to the chapter `What will need fixing` at the end of this file.
 
-## Co bude potřeba opravit
+## What will need fixing
+
+- FE routes do not belong in BE code. When the BE has to redirect the browser to an FE page, put the address into a setting.
+- Do not propose a database lock for simultaneous changes before checking that they touch the same rows. Look for a solution without locks first.
+- Do not write examples into a spec that cannot happen in production.

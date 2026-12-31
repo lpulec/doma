@@ -1,36 +1,42 @@
 import { expect, test } from '@playwright/test';
+import { DESKTOP, PHONE, signIn, TABLET } from './app';
 
-const viewports = [
-  { name: 'mobil', size: { width: 390, height: 844 } },
-  { name: 'desktop', size: { width: 1280, height: 800 } },
-];
-
-for (const { name, size } of viewports) {
-  test(`navigation highlights Vaření (${name})`, async ({ page }) => {
+for (const size of [PHONE, TABLET, DESKTOP]) {
+  test(`navigation at ${size.width} px`, async ({ page }) => {
     await page.setViewportSize(size);
-    await page.goto('/');
+    await signIn(page, 'spravce');
 
-    await expect(page).toHaveURL(/\/vareni$/);
-    const link = page.getByRole('navigation').getByRole('link', { name: 'Vaření' });
+    await expect(page).toHaveURL(/\/stravovani\/recepty$/);
+    await expect(page).toHaveTitle('Stravování');
+    await expect(page.getByRole('heading', { name: 'Stravování' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Recepty' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.getByText('Vaření')).toHaveCount(0);
+
+    const navigation = page.getByRole('navigation', { name: 'Hlavní navigace' });
+    const link = navigation.getByRole('link', { name: 'Stravování' });
     await expect(link).toHaveAttribute('aria-current', 'page');
 
-    const nav = await page.getByRole('navigation').boundingBox();
-    if (!nav) {
-      throw new Error('Navigation has no bounding box');
+    const bar = await navigation.boundingBox();
+    const target = await link.boundingBox();
+    if (!bar || !target) {
+      throw new Error('Navigation is not visible');
     }
-    if (name === 'mobil') {
-      expect(nav.y + nav.height).toBeGreaterThanOrEqual(size.height - 1);
-      expect(nav.width).toBeGreaterThanOrEqual(size.width - 1);
+    if (size === PHONE) {
+      expect(bar.y).toBeGreaterThan(size.height / 2);
+      expect(bar.y + bar.height).toBeLessThanOrEqual(size.height);
     } else {
-      expect(nav.x).toBe(0);
-      expect(nav.height).toBeGreaterThanOrEqual(size.height - 1);
+      expect(bar.x + bar.width).toBeLessThanOrEqual(size === TABLET ? 88 : 248);
     }
+    expect(target.width).toBeGreaterThanOrEqual(44);
+    expect(target.height).toBeGreaterThanOrEqual(44);
 
-    const box = await link.boundingBox();
-    if (!box) {
-      throw new Error('Link has no bounding box');
-    }
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
+    // Nothing may overflow sideways.
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
   });
 }

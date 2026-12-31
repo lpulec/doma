@@ -1,9 +1,7 @@
-# Stav projektu
+# Project status
 
-## Hotovo
-- Kostra aplikace (branch `skeleton`): Docker Compose s PostgreSQL 19, backend (Spring Boot 4.2, hexagonální struktura, Flyway, `GET /api/health`), frontend (Angular 22, Material 3, Tailwind 4, app shell s navigací Vaření), testy BE/FE/E2E.
-
-- Backend image (branch `backend-image`): `backend/Dockerfile`, a GitHub Actions workflow that tests the backend and publishes the image to GHCR, the Maven Wrapper stored in git. Verified locally (`./mvnw verify` from a clean copy, the image starts and `/api/health` returns 200). The workflow has not run on GitHub yet: check the pull request run and, after the merge, the tags of the package.
+## Done
+- Application skeleton (branch `skeleton`): Docker Compose with PostgreSQL 19, backend (Spring Boot 4.2, hexagonal structure, Flyway, `GET /api/health`), frontend (Angular 22, Material 3, Tailwind 4, app shell with the Vaření navigation), BE/FE/E2E tests.
 
 ## Otevřené otázky
 - Tailwind se do FE importuje přes samostatný `src/tailwind.css` (v `angular.json`), ne ve `styles.scss`: Sass `@import` je deprecated a build by hlásil varování.
@@ -14,3 +12,11 @@
 - Java 27 support ends in March 2027: change the version in `pom.xml`, `backend/Dockerfile` and the workflow together.
 - Flyway warns that PostgreSQL 19 is newer than the latest version it has been verified with (18).
 - GHCR is free for now. A private repository has about 2,000 Actions minutes a month.
+## Open questions
+- The initial FE bundle is 468 kB, the build warning is set to 500 kB. Another library in the initial bundle will require splitting it or adjusting the limit.
+- Fonts are loaded from Google Fonts. For the offline mode (task 9) they will have to be bundled with the application.
+- Tailwind is imported into the FE through a separate `src/tailwind.css` (in `angular.json`), not in `styles.scss`: Sass `@import` is deprecated and the build would report a warning.
+- `openapi-typescript` declares the peer `typescript ^5`, the project has TS 6. That is why `package.json` contains `overrides`.
+- The environment has `docker-compose` without the `docker compose` plugin; Testcontainers with Colima need the variables from the README.
+- The assignment says `spring-boot-starter-web`, in Spring Boot 4 it is called `spring-boot-starter-webmvc` (the latter is used).
+- `groupId` is `cz.pulec.doma` according to the plan.

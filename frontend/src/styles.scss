@@ -1,8 +1,5 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Angular Material theme "Modrotisk". Values come from docs/changes/login/design/modrotisk/palette.css,
+// where every text color pair is checked for WCAG 2.2 AA contrast.
 @use '@angular/material' as mat;
 
 html {
@@ -13,24 +10,174 @@ html {
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: 'Figtree, sans-serif',
+        brand-family: 'Figtree, sans-serif',
+        regular-weight: 400,
+        medium-weight: 600,
+        bold-weight: 700,
+      ),
       density: 0,
     )
   );
+  @include mat.theme-overrides(
+    (
+      primary: light-dark(#2b3f8f, #b5c2ff),
+      on-primary: light-dark(#ffffff, #14245f),
+      primary-container: light-dark(#dde3ff, #2c3d80),
+      on-primary-container: light-dark(#101f5c, #dde3ff),
+      secondary-container: light-dark(#dfe5f8, #353e5e),
+      on-secondary-container: light-dark(#1b2540, #dee4f8),
+      tertiary: light-dark(#f2b72e, #f5c451),
+      on-tertiary: light-dark(#2e2000, #2e2000),
+      tertiary-container: light-dark(#ffe9b8, #574000),
+      on-tertiary-container: light-dark(#3d2c00, #ffe9b8),
+      surface: light-dark(#f1f4fb, #10131c),
+      surface-container-low: light-dark(#ffffff, #181c28),
+      surface-container: light-dark(#e9edf7, #1d2230),
+      surface-container-high: light-dark(#dfe4f1, #282e3e),
+      on-surface: light-dark(#161a26, #e6e9f3),
+      on-surface-variant: light-dark(#4a5166, #b5bbcd),
+      outline: light-dark(#6f778e, #8089a0),
+      outline-variant: light-dark(#cdd3e3, #353c4f),
+      error: light-dark(#b3261e, #ffb4ab),
+      on-error: light-dark(#ffffff, #690005),
+      secondary: light-dark(#4a567e, #b9c4ea),
+      on-secondary: light-dark(#ffffff, #232c48),
+      error-container: light-dark(#ffdad6, #8c1d18),
+      on-error-container: light-dark(#410002, #ffdad6),
+      surface-container-lowest: light-dark(#ffffff, #0b0e15),
+      surface-container-highest: light-dark(#d6dcec, #333a4d),
+      surface-dim: light-dark(#d3d9e8, #10131c),
+      surface-bright: light-dark(#f8f9fd, #353c4f),
+      surface-variant: light-dark(#dfe4f1, #353c4f),
+      inverse-surface: light-dark(#2b3040, #e6e9f3),
+      inverse-on-surface: light-dark(#eff1fa, #2b3040),
+      inverse-primary: light-dark(#b5c2ff, #2b3f8f),
+      background: light-dark(#f1f4fb, #10131c),
+      on-background: light-dark(#161a26, #e6e9f3),
+      surface-tint: light-dark(#2b3f8f, #b5c2ff),
+    )
+  );
+
+  @include mat.button-overrides(
+    (
+      filled-container-height: 48px,
+      filled-container-shape: var(--doma-shape-control),
+      outlined-container-height: 48px,
+      outlined-container-shape: var(--doma-shape-control),
+      outlined-outline-color: var(--mat-sys-outline),
+      text-container-height: 48px,
+      text-container-shape: var(--doma-shape-control),
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      container-shape: var(--doma-shape-control),
+    )
+  );
+  @include mat.fab-overrides(
+    (
+      container-color: var(--mat-sys-primary),
+      foreground-color: var(--mat-sys-on-primary),
+      container-shape: 22px,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      container-height: 52px,
+      container-vertical-padding: 14px,
+      outlined-container-shape: 14px,
+    )
+  );
+  @include mat.button-toggle-overrides(
+    (
+      shape: var(--doma-shape-control),
+      height: 44px,
+      divider-color: transparent,
+      background-color: transparent,
+      text-color: var(--mat-sys-on-surface-variant),
+      selected-state-background-color: light-dark(#ffffff, #434b61),
+      selected-state-text-color: var(--mat-sys-on-surface),
+    )
+  );
+  @include mat.bottom-sheet-overrides(
+    (
+      container-shape: 32px,
+      container-background-color: var(--mat-sys-surface-container-low),
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--doma-shape-panel),
+      container-color: var(--mat-sys-surface-container-low),
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-shape: var(--doma-shape-control),
+    )
+  );
+  @include mat.snack-bar-overrides(
+    (
+      container-shape: var(--doma-shape-control),
+    )
+  );
+
+  --doma-shape-control: 16px;
+  --doma-shape-panel: 28px;
+  // The arch of a window or a door, shared by the logo, avatars and empty states.
+  --doma-shape-arch: 50% 50% 25% 25%;
 }
 
 body {
   // Light and dark mode follow the system setting.
   color-scheme: light dark;
 
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
+  font: var(--mat-sys-body-large);
+  letter-spacing: normal;
 
   // Reset the user agent margin.
   margin: 0;
   height: 100%;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+
+  @media (width >= 768px) {
+    font-size: 2rem;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.icon-filled {
+  font-variation-settings: 'FILL' 1;
+}
+
+.mat-mdc-form-field .mat-mdc-text-field-wrapper {
+  border-radius: 14px;
+  background: var(--mat-sys-surface-container-low);
+}
+
+// Material rounds the bottom sheet only on wide screens.
+.mat-bottom-sheet-container {
+  border-radius: 32px 32px 0 0;
+}
+
+// Keep the snackbar above the floating navigation.
+@media (width < 768px) {
+  .cdk-overlay-container .mat-mdc-snack-bar-container {
+    margin-bottom: 104px;
+  }
 }

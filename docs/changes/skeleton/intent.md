@@ -1,17 +1,17 @@
-## 1. Kostra aplikace
+## 1. Application skeleton
 
-Malý task na ověření workflow. Neobsahuje žádnou business logiku.
+A small task to verify the workflow. It contains no business logic.
 
-**Rozsah**
-- `backend/`: Spring Boot 4.2, Java 27, Maven Wrapper, adresářová struktura podle hexagonální architektury (`application/`, `domain/`, `adapters/`).
-- PostgreSQL 19 v Dockeru (`docker-compose.yml`), Flyway s první prázdnou migrací, `ddl-auto=validate`.
-- Endpoint `GET /api/health` popsaný v `docs/openapi/service.yaml`.
-- `frontend/`: Angular 22 (standalone, zoneless), Angular Material, Tailwind 4, lokalizace `cs`.
-- App shell s navigací: jediná položka **Vaření**, vybraná ve výchozím stavu, s prázdnou stránkou.
-- Návod ke spuštění (README nebo `docs/`).
+**Scope**
+- `backend/`: Spring Boot 4.2, Java 27, Maven Wrapper, directory structure according to the hexagonal architecture (`application/`, `domain/`, `adapters/`).
+- PostgreSQL 19 in Docker (`docker-compose.yml`), Flyway with a first empty migration, `ddl-auto=validate`.
+- The `GET /api/health` endpoint described in `docs/openapi/service.yaml`.
+- `frontend/`: Angular 22 (standalone, zoneless), Angular Material, Tailwind 4, `cs` localization.
+- App shell with navigation: a single item **Vaření**, selected by default, with an empty page.
+- Instructions for running (README or `docs/`).
 
-**Jak ověřit**
-- `docker compose up`, BE a FE jdou spustit podle návodu.
-- `GET /api/health` vrací OK.
-- FE zobrazí navigaci s vybraným Vařením, na mobilu dole a na desktopu bokem.
-- Projde build a testy BE i FE.
+**How to verify**
+- `docker compose up`, the BE and FE can be started according to the instructions.
+- `GET /api/health` returns OK.
+- The FE shows the navigation with Vaření selected, at the bottom on mobile and on the side on desktop.
+- The build and tests of the BE and FE pass.

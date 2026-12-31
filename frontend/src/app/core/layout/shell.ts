@@ -1,45 +1,55 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { MatFabButton } from '@angular/material/button';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Logo } from '../../shared/ui/logo';
+import { AccountMenu } from './account-menu';
 import { NAV_ITEMS } from './nav-items';
+import { PageActionSlot } from './page-action';
 
 @Component({
   selector: 'doma-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AccountMenu, Logo, MatFabButton, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
-    <nav
-      aria-label="Hlavní navigace"
-      class="fixed inset-x-0 bottom-0 z-10 flex justify-around gap-2 px-2 pt-3 pb-4
-             bg-[var(--mat-sys-surface-container)] md:inset-y-0 md:right-auto md:w-20
-             md:flex-col md:items-center md:justify-start md:gap-3 md:px-0 md:pt-12"
-    >
-      @for (item of items; track item.path) {
-        <a
-          [routerLink]="item.path"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          class="nav-link group flex min-h-11 min-w-11 flex-col items-center gap-1 text-xs
-                 text-[var(--mat-sys-on-surface-variant)] no-underline"
+    <a class="skip" href="#obsah" (click)="skipTo($event, content)">Přeskočit na obsah</a>
+    <div class="bar">
+      <doma-logo class="brand wide" />
+      <doma-logo class="brand narrow" [label]="false" />
+      <nav aria-label="Hlavní navigace">
+        @for (item of items; track item.path) {
+          <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <span class="icon material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+      @if (pageAction.action(); as action) {
+        <button
+          matFab
+          class="action"
+          type="button"
+          [attr.aria-label]="action.label"
+          (click)="action.run()"
         >
-          <span
-            class="flex h-8 w-16 items-center justify-center rounded-full
-                   group-[.active]:bg-[var(--mat-sys-secondary-container)]
-                   group-[.active]:text-[var(--mat-sys-on-secondary-container)]"
-            aria-hidden="true"
-          >
-            <span class="material-symbols-outlined">{{ item.icon }}</span>
-          </span>
-          <span
-            class="group-[.active]:font-semibold group-[.active]:text-[var(--mat-sys-on-surface)]"
-            >{{ item.label }}</span
-          >
-        </a>
+          <span class="material-symbols-outlined" aria-hidden="true">{{ action.icon }}</span>
+        </button>
       }
-    </nav>
-    <main class="min-h-screen px-4 pt-6 pb-28 md:pb-6 md:pl-24">
+      <doma-account-menu class="account wide" [detailed]="true" />
+      <doma-account-menu class="account narrow" />
+    </div>
+    <main #content id="obsah" tabindex="-1">
+      <doma-account-menu class="account-mobile" />
       <router-outlet />
     </main>
   `,
+  styleUrl: './shell.scss',
 })
 export class Shell {
   protected readonly items = NAV_ITEMS;
+  protected readonly pageAction = inject(PageActionSlot);
+
+  // A plain fragment link would reload the page because of <base href>.
+  protected skipTo(event: Event, content: HTMLElement): void {
+    event.preventDefault();
+    content.focus();
+  }
 }

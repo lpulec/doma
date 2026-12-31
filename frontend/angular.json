@@ -84,7 +84,9 @@
           "options": {
             "lintFilePatterns": [
               "src/**/*.ts",
-              "src/**/*.html"
+              "src/**/*.html",
+              "mock/**/*.ts",
+              "e2e/**/*.ts"
             ]
           }
         }

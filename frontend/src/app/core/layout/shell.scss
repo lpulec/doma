@@ -1,0 +1,171 @@
+// Phone: a floating bar at the bottom. From 768 px: a narrow rail. From 1200 px: a side panel.
+// flow-root keeps the margins of the content panel inside, otherwise the page would scroll.
+:host {
+  display: flow-root;
+}
+
+.skip {
+  position: fixed;
+  z-index: 20;
+  top: 8px;
+  left: 8px;
+  padding: 12px 16px;
+  border-radius: var(--doma-shape-control);
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+
+  &:not(:focus) {
+    transform: translateY(-200%);
+  }
+}
+
+.bar {
+  position: fixed;
+  z-index: 10;
+  inset: auto 20px max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand,
+.account {
+  display: none;
+}
+
+nav {
+  flex: 1;
+  display: flex;
+  justify-content: space-around;
+  padding: 9px 6px 8px;
+  border-radius: 26px;
+  background: var(--mat-sys-surface-container-low);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 20%);
+}
+
+a:not(.skip) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 64px;
+  min-height: 48px;
+  border-radius: var(--doma-shape-control);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 34px;
+  border-radius: 17px;
+}
+
+.active {
+  color: var(--mat-sys-on-surface);
+
+  .icon {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+    font-variation-settings: 'FILL' 1;
+  }
+}
+
+.action {
+  flex: none;
+}
+
+main {
+  position: relative;
+  min-height: 100dvh;
+  padding: 22px 20px 120px;
+  outline: none;
+}
+
+.account-mobile {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+}
+
+@media (width >= 768px) {
+  .bar {
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    gap: 18px;
+    width: 88px;
+    padding: 24px 0 20px;
+  }
+
+  .narrow {
+    display: inline-flex;
+  }
+
+  .action,
+  .account-mobile {
+    display: none;
+  }
+
+  nav {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 18px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  main {
+    min-height: calc(100dvh - 24px);
+    margin: 12px 12px 12px 88px;
+    padding: 36px 40px;
+    border-radius: var(--doma-shape-panel);
+    background: var(--mat-sys-surface-container-low);
+  }
+}
+
+@media (width >= 1200px) {
+  .bar {
+    align-items: stretch;
+    width: 248px;
+    padding: 24px 16px 16px;
+  }
+
+  .narrow {
+    display: none;
+  }
+
+  .wide {
+    display: inline-flex;
+    padding-inline: 12px;
+  }
+
+  nav {
+    gap: 6px;
+  }
+
+  a:not(.skip) {
+    flex-direction: row;
+    gap: 12px;
+    padding: 0 16px;
+    font-size: 1rem;
+  }
+
+  .icon {
+    width: auto;
+  }
+
+  .active {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+
+  main {
+    margin-left: 248px;
+  }
+}
