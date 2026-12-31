@@ -1,111 +1,115 @@
-# Doma: technologický stack
+# Doma: technology stack
 
-Dokument popisuje základní technologie aplikace Doma. 
+This document describes the basic technologies of the Doma application.
 
-## Přehled
+## Overview
 
-| Vrstva | Technologie | Verze |
+| Layer | Technology | Version |
 |---|---|---|
-| Frontend | Angular | 22.x (nejnovější minor) |
-| UI komponenty | Angular Material + Angular CDK | 22.x (shodná s Angularem) |
-| Styly | Tailwind CSS | 4.x |
+| Frontend | Angular | 22.x (latest minor) |
+| UI components | Angular Material + Angular CDK | 22.x (same as Angular) |
+| Styles | Tailwind CSS | 4.x |
 | Backend | Java | 27 |
 | Backend framework | Spring Boot | 4.2.x |
-| Build backendu | Maven | 3.9+ (min. 3.6.3) |
-| Databáze | PostgreSQL | 19 |
+| Backend build | Maven | 3.9+ (min. 3.6.3) |
+| Database | PostgreSQL | 19 |
 
 ## Frontend
 
 ### Angular 22
 
-- Nejnovější stabilní major verze. Angular přešel na roční cyklus, další major (v23) se očekává kolem června 2027. Verze 22 má aktivní podporu do června 2027 a LTS do června 2028.
-- Aplikace se zakládá přes Angular CLI (`ng new`) s výchozím nastavením verze 22.
-- **Standalone komponenty**, žádné NgModules.
-- **Signály** jako základ stavu a reaktivity. Bez zone.js (zoneless) a s OnPush, což je ve verzi 22 výchozí.
-- **Signal Forms** pro formuláře (recept, jídelníček, nastavení domácnosti).
-- **`httpResource` / `resource()`** pro načítání dat z API, `HttpClient` nad Fetch API.
-- Nová syntaxe šablon (`@if`, `@for`, `@defer`) a lazy loading rout po oblastech (Vaření, později další).
-- Stav napříč obrazovkami: signálové služby. Pokud bude stav složitější, lze doplnit NgRx SignalStore.
+- The latest stable major version. Angular has moved to a yearly cycle, the next major (v23) is expected around June 2027. Version 22 has active support until June 2027 and LTS until June 2028.
+- The application is created through the Angular CLI (`ng new`) with the default settings of version 22.
+- **Standalone components**, no NgModules.
+- **Signals** as the basis of state and reactivity. Without zone.js (zoneless) and with OnPush, which is the default in version 22.
+- **Signal Forms** for forms (recipe, meal plan, household settings).
+- **`httpResource` / `resource()`** for loading data from the API, `HttpClient` on top of the Fetch API.
+- The new template syntax (`@if`, `@for`, `@defer`) and lazy loading of routes by area (Stravování, others later).
+- State across screens: signal services. If the state becomes more complex, NgRx SignalStore can be added.
 
-### Design a UI
+### Design and UI
 
-Cílem je moderní, čistý vzhled, který funguje hlavně na mobilu (nákup v obchodě) a dobře i na desktopu.
+The goal is a modern, clean look that works mainly on mobile (shopping in a shop) and well on desktop too.
 
-- **Angular Material (Material 3)** pro hotové přístupné komponenty: navigace, dialogy, formulářové prvky, seznamy, date picker, snackbar. Téma se nastaví přes design tokeny (barvy, typografie, zaoblení), včetně světlého a tmavého režimu.
-- **Angular CDK** pro vlastní interaktivní prvky, například přetahování jídel v jídelníčku.
-- **Tailwind CSS 4** pro layout, mezery a responzivitu. Komponenty zůstávají z Material, Tailwind řeší rozvržení stránek.
-- **Mobile-first**: spodní navigace na mobilu, boční na desktopu. Velké dotykové plochy pro odškrtávání v obchodě.
-- Ikony: Material Symbols.
-- Lokalizace: čeština (`cs`) pro datumy, čísla a měnu (Kč).
+- **Angular Material (Material 3)** for ready-made accessible components: navigation, dialogs, form controls, lists, date picker, snackbar. The theme is set through design tokens (colours, typography, rounding), including light and dark mode.
+- **Angular CDK** for custom interactive elements, for example dragging meals in the meal plan.
+- **Tailwind CSS 4** for layout, spacing and responsiveness. Components stay from Material, Tailwind handles the page layout.
+- **Mobile-first**: bottom navigation on mobile, side navigation on desktop. Large touch targets for checking items off in the shop.
+- Icons: Material Symbols.
+- Localization: Czech (`cs`) for dates, numbers and currency (Kč).
 
-### Offline a PWA
+### Offline and PWA
 
-Zadání požaduje, aby nákupní seznam fungoval v obchodě i bez signálu.
+The assignment requires the shopping list to work in the shop even without a signal.
 
-- Aplikace bude **PWA** (`@angular/service-worker`): instalace na plochu telefonu a cache aplikace.
-- Data nákupního seznamu se ukládají lokálně do **IndexedDB** a změny (odškrtnutí) se po obnovení spojení synchronizují na server.
+- The application will be a **PWA** (`@angular/service-worker`): installation to the phone's home screen and application cache.
+- The shopping list data are stored locally in **IndexedDB** and changes (checked-off items) are synchronized to the server once the connection is restored.
 
-### Nástroje frontendu
+### Frontend tools
 
-- Node.js v LTS verzi podle tabulky kompatibility Angularu 22, správce balíčků npm.
+- Node.js in an LTS version according to the Angular 22 compatibility table, npm as the package manager.
 - Build: Angular CLI (esbuild / Vite).
-- Unit testy: **Vitest** (výchozí test runner Angular CLI).
-- E2E testy: **Playwright**.
-- Kvalita kódu: **angular-eslint** a **Prettier**, TypeScript ve strict režimu.
+- Unit tests: **Vitest** (the default test runner of the Angular CLI).
+- E2E tests: **Playwright**.
+- Code quality: **angular-eslint** and **Prettier**, TypeScript in strict mode.
 
 ## Backend
 
 ### Java 27
 
-- Aktuální vydání JDK (GA 15. 9. 2026). Využívají se moderní jazykové prvky: records, sealed types, pattern matching, virtuální vlákna.
-- Preview funkce se v produkčním kódu nepoužívají.
-- Poznámka: Java 27 není LTS a podpora skončí vydáním JDK 28 (březen 2027). Počítá se proto s průběžným přechodem na další verzi, případně s návratem na LTS (Java 25), pokud by to bylo potřeba.
+- The current JDK release (GA 15 September 2026). Modern language features are used: records, sealed types, pattern matching, virtual threads.
+- Preview features are not used in production code.
+- Note: Java 27 is not an LTS and its support ends with the release of JDK 28 (March 2027). A continuous move to the next version is therefore expected, or a return to an LTS (Java 25) if needed.
 
 ### Spring Boot 4.2
 
-- Nejnovější stabilní verze (4.2.0 vydána 19. 11. 2026), postavená na Spring Framework 7.1. Oficiálně podporuje Javu 17 až 27.
-- Verze závislostí se řídí BOM Spring Bootu (`spring-boot-starter-parent`).
-- REST API nad Spring MVC, HTTP klient `RestClient` (`RestTemplate` je ve 4.2 deprecated).
-- Přístup k databázi: Spring Data JPA (Hibernate) a ovladač PostgreSQL.
+- The latest stable version (4.2.0 released on 19 November 2026), built on Spring Framework 7.1. It officially supports Java 17 to 27.
+- Dependency versions are managed by the Spring Boot BOM (`spring-boot-starter-parent`).
+- REST API on top of Spring MVC, HTTP client `RestClient` (`RestTemplate` is deprecated in 4.2).
+- Database access: Spring Data JPA (Hibernate) and the PostgreSQL driver.
 
 ### Maven
 
-- Build přes Maven s **Maven Wrapperem** (`mvnw`), aby všichni používali stejnou verzi.
-- `maven-compiler-plugin` s `<release>27</release>`.
-- Spuštění a balení přes `spring-boot-maven-plugin` (spustitelný JAR, případně OCI image přes Buildpacks).
+- Build through Maven with the **Maven Wrapper** (`mvnw`), so that everyone uses the same version.
+- `maven-compiler-plugin` with `<release>27</release>`.
+- Running and packaging through `spring-boot-maven-plugin` (an executable JAR, or an OCI image through Buildpacks).
 
-## Databáze
+## Database
 
 ### PostgreSQL 19
 
-- Nejnovější stabilní major verze (vydána 19. 11. 2026).
-- Jedna databáze pro celou aplikaci. Data jsou oddělena podle domácnosti (každý záznam patří ke konkrétní domácnosti).
-- Pro lokální vývoj a testy běží PostgreSQL v kontejneru (Docker).
+- The latest stable major version (released on 19 November 2026).
+- One database for the whole application. Data are separated by household (every record belongs to a specific household).
+- For local development and tests PostgreSQL runs in a container (Docker).
 
-## Struktura repozitáře
+## Repository structure
 
 ```
 doma/
-├── backend/    # Spring Boot aplikace (Maven)
-├── frontend/   # Angular aplikace
-└── docs/       # zadání a technická dokumentace
+├── backend/    # Spring Boot application (Maven)
+├── frontend/   # Angular application
+└── docs/       # assignment and technical documentation
 ```
 
-## Rozhodnutí z kostry aplikace
+## Decisions from the application skeleton
 
-- **Migrace DB:** Flyway (`src/main/resources/db/migration`), `ddl-auto=validate`.
-- **API:** contract-first, ručně psaný `docs/openapi/service.yaml` (OpenAPI 3.1). Backend z něj generuje API interface (`openapi-generator-maven-plugin`, `interfaceOnly`), frontend TypeScript typy (`openapi-typescript`, skript `npm run generate:api`).
-- **Testy backendu:** integrační testy (`*IT`, maven-failsafe) s Testcontainers (`postgres:19`).
-- **E2E:** Playwright, mobilní a desktopový viewport.
-- **Lokální vývoj:** Docker Compose spouští jen PostgreSQL, BE a FE běží lokálně. Dev proxy `/api` → `localhost:8080`.
-- **Navigace:** spodní lišta pod 768 px, navigation rail od 768 px (Tailwind `md`).
+- **DB migrations:** Flyway (`src/main/resources/db/migration`), `ddl-auto=validate`.
+- **Security:** Spring Security (`spring-boot-starter-security-oauth2-client`), its JWT library signs the sign-in token.
+- **Object mapping:** MapStruct 1.7 (annotation processor in `maven-compiler-plugin`).
+- **API:** contract-first, a hand-written `docs/openapi/service.yaml` (OpenAPI 3.1). The backend generates the API interface from it (`openapi-generator-maven-plugin`, `interfaceOnly`), the frontend generates TypeScript types (`openapi-typescript`, script `npm run generate:api`).
+- **Backend tests:** integration tests (`*IT`, maven-failsafe) with Testcontainers (`postgres:19`).
+- **E2E:** Playwright against the mock server (port 4300), mobile, tablet and desktop viewports.
+- **Local development:** Docker Compose runs only PostgreSQL, the BE and FE run locally. Dev proxy `/api` → `localhost:8080`.
+- **Navigation:** a floating bottom bar below 768 px, a navigation rail from 768 px, a side panel from 1200 px.
+- **Mock API:** `frontend/mock/`, a Node server without dependencies, types from the generated `schema.ts`. With it the FE runs without the BE (`npm run start:mock`).
+- **Appearance:** the Modrotisk palette as Angular Material tokens in `frontend/src/styles.scss`, the Figtree font. Source of colours and contrast check: `docs/changes/login/design/preview/build-palettes.mjs`.
 
-## Doplní se během implementace
+## To be added during implementation
 
-Následující oblasti zatím nejsou rozhodnuté:
+The following areas have not been decided yet:
 
-- přihlašování a autorizace,
-- integrace umělé inteligence (odhad ceny nákupu, nutriční hodnoty),
-- ukládání fotografií receptů,
-- nasazení, hosting a CI/CD,
-- logování a monitoring.
+- authentication and authorization,
+- artificial intelligence integration (estimate of the shopping cost, nutritional values),
+- storing recipe photos,
+- deployment, hosting and CI/CD,
+- logging and monitoring.

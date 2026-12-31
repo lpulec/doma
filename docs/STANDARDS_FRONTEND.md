@@ -1,63 +1,63 @@
-# Používané standardy
-Zdrojové soubory pro `frontend` se nacházejí ve složce `frontend/`. Tato pravidla dodržuj při každém úkolu. Pokud jsou v rozporu se zadáním nebo dokumentací projektu, zastav se a zeptej se.
+# Standards
+The source files for `frontend` are in the `frontend/` folder. Follow these rules in every task. If they conflict with the assignment or the project documentation, stop and ask.
 
-## Postup práce
+## Workflow
 
-1. **Nejdřív čti, potom piš.** Projdi `docs/spec.md`, specifikaci dotčené oblasti (např. `docs/spec-vareni.md`), `docs/TECH_STACK.md` a související kód. Drž se zavedených vzorů, dělej jen to, co je v zadání, a business pravidla si nedomýšlej.
+1. **Read first, then write.** Go through `docs/spec.md`, the specification of the affected area (e.g. `docs/tobe-spec/spec-stravovani.md`), `docs/TECH_STACK.md` and the related code. Stick to established patterns, do only what is in the assignment, and do not make up business rules.
 
-2. **Hotovo znamená ověřeno.** Projde `ng lint`, `ng test --watch=false` i `ng build` bez chyb a varování a UI je zkontrolované na mobilní i desktopové šířce. Testy nevypínej ani neohýbej, aby prošly. Na konci shrň, co se změnilo a co zůstává otevřené.
+2. **Done means verified.** `ng lint`, `ng test --watch=false` and `ng build` pass without errors and warnings and the UI is checked at both mobile and desktop widths. Do not disable or bend tests to make them pass. At the end, summarize what changed and what remains open.
 
-## Technologie a struktura
+## Technologies and structure
 
-3. **Moderní Angular 22.** Standalone komponenty (bez `standalone: true`), zoneless, výchozí OnPush (nenastavuj ho ručně), `inject()` místo injekce v konstruktoru, `@Service()` pro nové singletony. Žádné NgModules ani zastaralá API. Když si API nejsi jistý, ověř ho na angular.dev nebo přes Angular CLI MCP (`ng mcp`).
+3. **Modern Angular 22.** Standalone components (without `standalone: true`), zoneless, default OnPush (do not set it by hand), `inject()` instead of constructor injection, `@Service()` for new singletons. No NgModules or deprecated APIs. When you are not sure about an API, verify it on angular.dev or through the Angular CLI MCP (`ng mcp`).
 
-4. **Závislosti.** Nejdřív využij Angular, CDK a Angular Material. Novou knihovnu nebo přechod na vyšší major verzi jen po schválení. Nové soubory zakládej přes `ng generate`.
+4. **Dependencies.** Use Angular, CDK and Angular Material first. A new library or an upgrade to a higher major version only after approval. Create new files with `ng generate`.
 
-5. **Struktura podle funkčních oblastí.** Routy každé oblasti načítej lazy.
+5. **Structure by feature areas.** Load the routes of each area lazily.
    ```
    src/app/
-     core/       # jednou za aplikaci: auth, interceptory, konfigurace, layout
-     shared/     # znovupoužitelné UI, pipes, direktivy bez business logiky
+     core/       # once per application: auth, interceptors, configuration, layout
+     shared/     # reusable UI, pipes, directives without business logic
      features/
        recipes/
          recipes.routes.ts
-         pages/  # routované komponenty, orchestrace
-         ui/     # prezentační komponenty
-         data/   # API služby, stav, modely, mapování
+         pages/  # routed components, orchestration
+         ui/     # presentational components
+         data/   # API services, state, models, mapping
    ```
 
-6. **Hranice závislostí.** Feature smí importovat z `core` a `shared`, nikdy z jiné feature. `shared` neimportuje z `core` ani `features`. Kód přesuň do `shared` až ve chvíli, kdy ho potřebuje druhá feature.
+6. **Dependency boundaries.** A feature may import from `core` and `shared`, never from another feature. `shared` imports from neither `core` nor `features`. Move code to `shared` only once a second feature needs it.
 
-7. **Pojmenování.** Soubory v kebab-case bez typových přípon (`recipe-detail.ts` → `RecipeDetail`, `recipe-api.ts` → `RecipeApi`), výjimkou jsou `-guard`, `-interceptor` a `-pipe`. Prefix selektorů `doma-`. Žádné sběrné `utils.ts` nebo `helpers.ts`. Kód a komentáře (včetně testů a e2e) anglicky, texty v UI česky.
+7. **Naming.** Files in kebab-case without type suffixes (`recipe-detail.ts` → `RecipeDetail`, `recipe-api.ts` → `RecipeApi`), with the exception of `-guard`, `-interceptor` and `-pipe`. Selector prefix `doma-`. No catch-all `utils.ts` or `helpers.ts`. Code and comments (including tests and e2e) in English, UI texts in Czech.
 
-8. **Přísný TypeScript.** Zapnuté `strict` a `strictTemplates`, žádné `any` (použij `unknown`), žádné `!` bez zdůvodnění. `readonly` pro inputy, outputy a queries, `protected` pro členy používané jen šablonou. Formátování Prettier, lint angular-eslint.
+8. **Strict TypeScript.** `strict` and `strictTemplates` enabled, no `any` (use `unknown`), no `!` without a justification. `readonly` for inputs, outputs and queries, `protected` for members used only by the template. Prettier formatting, angular-eslint linting.
 
-## Komponenty, stav, formuláře
+## Components, state, forms
 
-9. **Komponenty** jsou malé a mají jednu odpovědnost. `pages` načítají data a řídí tok, `ui` komponenty jen přijímají `input()` a hlásí `output()` (obousměrně `model()`). Host bindingy patří do `host`, ne do `@HostBinding` a `@HostListener`.
+9. **Components** are small and have a single responsibility. `pages` load data and control the flow, `ui` components only receive `input()` and report `output()` (two-way `model()`). Host bindings belong in `host`, not in `@HostBinding` and `@HostListener`.
 
-10. **Šablony** bez složité logiky: `@if`, `@switch`, `@defer`, `@for` s `track` podle ID. Výpočty patří do `computed()`, ne do metod volaných ze šablony. `[class]` a `[style]` místo `ngClass` a `ngStyle`.
+10. **Templates** without complex logic: `@if`, `@switch`, `@defer`, `@for` with `track` by ID. Computations belong in `computed()`, not in methods called from the template. `[class]` and `[style]` instead of `ngClass` and `ngStyle`.
 
-11. **Stav přes signály.** `signal`, `computed`, `linkedSignal`, změny přes `set` a `update`. `effect()` jen pro vedlejší efekty, ne pro kopírování stavu. Sdílený stav drží služba dané feature a ven ho vystavuje jen pro čtení. RxJS použij pro skutečné proudy událostí. NgRx nezaváděj bez schválení.
+11. **State through signals.** `signal`, `computed`, `linkedSignal`, changes through `set` and `update`. `effect()` only for side effects, not for copying state. Shared state is held by a service of the given feature, which exposes it as read-only. Use RxJS for real streams of events. Do not introduce NgRx without approval.
 
-12. **Formuláře** dělej přes Signal Forms s typovaným modelem a validací ve schématu. Chyby zobrazuj u polí (i ty ze serveru) a během ukládání zabraň dvojímu odeslání.
+12. **Forms** use Signal Forms with a typed model and validation in the schema. Show errors next to fields (including those from the server) and prevent double submission while saving.
 
-## Komunikace s backendem
+## Communication with the backend
 
-13. **API vrstva.** Komponenty nevolají `HttpClient` přímo, jen služby `*-api.ts` v `data/`. Čtení přes `httpResource` (před `value()` ověř `hasValue()`), zápisy přes `HttpClient`. Základní adresa `/api` je nastavená na jednom místě.
+13. **API layer.** Components do not call `HttpClient` directly, only `*-api.ts` services in `data/`. Reads through `httpResource` (check `hasValue()` before `value()`), writes through `HttpClient`. The base address `/api` is set in one place.
 
-14. **Kontrakt.** Typy DTO generuj z OpenAPI specifikace backendu a generovaný kód neupravuj. Vlastní UI model zaveď jen tam, kde se od DTO liší. Chybějící endpoint nebo pole si nevymýšlej, nahlas to.
+14. **Contract.** Generate DTO types from the OpenAPI specification of the backend and do not edit the generated code. Introduce a separate UI model only where it differs from the DTO. Do not make up a missing endpoint or field, report it.
 
-15. **Chyby a stavy.** Funkční interceptor řeší společné chyby (401, 403, 5xx, výpadek sítě) a očekává formát ProblemDetail (RFC 9457). Každá obrazovka s daty má stav načítání, prázdný stav a chybu s možností opakovat.
+15. **Errors and states.** A functional interceptor handles common errors (401, 403, 5xx, network failure) and expects the ProblemDetail format (RFC 9457). Every screen with data has a loading state, an empty state and an error with an option to retry.
 
-16. **Bezpečnost.** Ve frontendu nejsou žádná tajemství ani API klíče (OpenRouter volá jen backend). Tokeny neukládej do `localStorage`, přednost má HttpOnly cookie. Nepoužívej `bypassSecurityTrust*`. Guardy slouží jen k UX, oprávnění vynucuje backend.
+16. **Security.** There are no secrets or API keys in the frontend (only the backend calls OpenRouter). Do not store tokens in `localStorage`, an HttpOnly cookie is preferred. Do not use `bypassSecurityTrust*`. Guards serve UX only, permissions are enforced by the backend.
 
-## Design a kvalita
+## Design and quality
 
-17. **Jednotný design.** Angular Material (Material 3) s vlastním tématem, světlý i tmavý režim. Barvy, rozestupy, zaoblení a typografie jen přes tokeny (CSS proměnné). Styly v SCSS u komponenty, bez `::ng-deep`. Opakující se prvek udělej jednou v `shared`.
+17. **Consistent design.** Angular Material (Material 3) with a custom theme, light and dark mode. Colours, spacing, rounding and typography only through tokens (CSS variables). Styles in SCSS next to the component, without `::ng-deep`. Build a repeated element once in `shared`.
 
-18. **Mobile-first UX.** Navrhuj nejdřív pro telefon (nákupní seznam se odškrtává v obchodě). Dotykové plochy alespoň 44 × 44 px, okamžitá odezva na akce, u destruktivních akcí potvrzení nebo možnost vrácení.
+18. **Mobile-first UX.** Design for the phone first (the shopping list is checked off in the shop). Touch targets of at least 44 × 44 px, immediate response to actions, a confirmation or an undo option for destructive actions.
 
-19. **Přístupnost a výkon.** WCAG 2.2 AA: sémantické HTML, ovládání klávesnicí, správa focusu, kontrast, ARIA jen kde HTML nestačí. Obrázky přes `NgOptimizedImage`, těžké části přes `@defer`, hlídej bundle budgets.
+19. **Accessibility and performance.** WCAG 2.2 AA: semantic HTML, keyboard control, focus management, contrast, ARIA only where HTML is not enough. Images through `NgOptimizedImage`, heavy parts through `@defer`, watch the bundle budgets.
 
-20. **Testy.** Vitest pro logiku, stav a chování komponent z pohledu uživatele, HTTP mockuj přes `provideHttpClientTesting`. Playwright pro klíčové průchody (např. jídelníček → nákupní seznam). Ke každé opravě chyby přidej regresní test.
+20. **Tests.** Vitest for logic, state and behaviour of components from the user's point of view, mock HTTP through `provideHttpClientTesting`. Playwright for key flows (e.g. meal plan → shopping list). Add a regression test to every bug fix.

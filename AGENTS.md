@@ -1,15 +1,18 @@
 # Doma
-## Kde hledat
-Vždy prvni přečti `docs\spec.md`, popisuje celou aplikaci k dnesnimu dni. 
+## Language
+Use only English: documentation, plans, specs, code, comments and communication with the user. The only exception is the text of the application UI, which is in Czech. Quote UI texts in documentation exactly as they appear in the application.
 
-- `docs/STANDARDS_BACKEND.md`: popisuje jak psát backend (BE) kód v tomto repository. Respektuj při každém tasku, který zasahuje do BE. 
-- `docs/STANDARDS_FRONTEND.md`: popisuje jak psát frontend (FE) kód v tomto repository. Respektuj při každém tasku, který zasahuje do FE.
-- `docs/TECH_STACK.md`: obsahuje použité technologie
-- `docs/STATUS.md`: aktuální stav projektu, nedořešené otázky
-- `docs/IMPROVE.md`: popis jak vylepšovat tento harness, použij ho po dokončení každého tasku
+## Where to look
+Always read `docs\spec.md` first, it describes the whole application as of today.
 
-Každá změna má svůj adresář, docs/changes/<branch name>/, obsahující `intent.md` a `plan.md`. Čti pouze adresář pro aktuální git branch. Ostatní jsou minulé změny.
+- `docs/STANDARDS_BACKEND.md`: describes how to write backend (BE) code in this repository. Follow it in every task that touches the BE.
+- `docs/STANDARDS_FRONTEND.md`: describes how to write frontend (FE) code in this repository. Follow it in every task that touches the FE.
+- `docs/TECH_STACK.md`: contains the technologies used
+- `docs/STATUS.md`: current state of the project, unresolved questions
+- `docs/IMPROVE.md`: describes how to improve this harness, use it after finishing every task
 
-Aktualizuj `docs/STATUS.md` když dokončíš práci. Když změníš nebo přidáš chování/feature, aktualizuj `docs/spec.md` tak aby popis odpovídal aktuálnímu stavu produktu. Poznámky v `STATUS.md` se nepočítají. 
+Every change has its own directory, docs/changes/<branch name>/, containing `intent.md` and `plan.md`. Read only the directory for the current git branch. The others are past changes. If a change includes both FE and BE changes, always create separate plans for API, FE and BE. Always name them `plan-api.md`, `plan-fe.md` and `plan-be.md`.
 
-Nic necomituj dokud nejsi výslovně požádán. Nepřidávej git commit ani git push do plánu. Pokud úkol zahrnoval změnu na FE, na konci úkolu spusť aplikaci a otevři ji v prohlížeči. 
+Update `docs/STATUS.md` when you finish your work. When you change or add behaviour or a feature, update `docs/spec.md` so that the description matches the current state of the product. Notes in `STATUS.md` do not count.
+
+Do not commit anything until you are explicitly asked to. Do not add git commit or git push to the plan. If the task included a change to the FE, start the application at the end of the task and open it in the browser.

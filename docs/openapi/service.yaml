@@ -1,12 +1,29 @@
 openapi: 3.1.0
 info:
   title: Doma API
-  version: 0.0.1
+  version: 0.1.0
+  description: |
+    Authentication is carried by a signed token in the HttpOnly `DOMA_AUTH` cookie.
+    Every POST, PUT and DELETE request must echo the value of the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header,
+    otherwise the response is 403.
+    Errors use the ProblemDetail format (RFC 9457). Optional properties are omitted, never sent as null.
 servers:
   - url: /api
 tags:
   - name: Health
     description: Technical endpoints
+  - name: CurrentUser
+    description: Sign-in methods and the signed-in user
+  - name: PasswordLogin
+    description: Test user login, available only in the local and test profiles
+  - name: SecurityFlow
+    description: Endpoints served by security filters, not by controllers
+  - name: Invitation
+    description: Household invitations of the signed-in user
+  - name: Household
+    description: Households and their members
+security:
+  - authCookie: []
 paths:
   /health:
     get:
@@ -14,6 +31,492 @@ paths:
       operationId: getHealth
       summary: Application health
       description: Returns 200 with no body when the application is healthy and ready.
+      security: []
       responses:
         '200':
           description: The application is healthy and ready.
+  /auth/methods:
+    get:
+      tags: [CurrentUser]
+      operationId: getAuthMethods
+      summary: Available sign-in methods
+      security: []
+      responses:
+        '200':
+          description: Sign-in methods enabled in this environment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMethods'
+  /auth/login:
+    post:
+      tags: [PasswordLogin]
+      operationId: loginWithPassword
+      summary: Sign in with e-mail and password
+      description: Returns 404 outside the local and test profiles.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '204':
+          description: Signed in, the authentication cookie is set.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Wrong e-mail or password (code `INVALID_CREDENTIALS`). Does not reveal which one.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /auth/google:
+    get:
+      tags: [SecurityFlow]
+      operationId: startGoogleLogin
+      summary: Start the Google sign-in
+      description: Open as a page navigation, not from a script.
+      security: []
+      responses:
+        '302':
+          description: Redirect to Google.
+  /auth/google/callback:
+    get:
+      tags: [SecurityFlow]
+      operationId: finishGoogleLogin
+      summary: Return address of the Google sign-in
+      security: []
+      responses:
+        '302':
+          description: Redirect to `/` when signed in, to `/prihlaseni?chyba=google` on failure.
+  /auth/logout:
+    post:
+      tags: [SecurityFlow]
+      operationId: logout
+      summary: Sign out
+      security: []
+      responses:
+        '204':
+          description: The authentication cookie is deleted.
+  /me:
+    get:
+      tags: [CurrentUser]
+      operationId: getCurrentUser
+      summary: The signed-in user
+      responses:
+        '200':
+          description: The user with memberships and pending invitations.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /invitations/{invitationId}/accept:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      tags: [Invitation]
+      operationId: acceptInvitation
+      summary: Accept an invitation
+      responses:
+        '200':
+          description: The user is now a member of the household.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /invitations/{invitationId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      tags: [Invitation]
+      operationId: declineInvitation
+      summary: Decline an invitation
+      responses:
+        '204':
+          description: The invitation is declined.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /households:
+    post:
+      tags: [Household]
+      operationId: createHousehold
+      summary: Create a household
+      description: The signed-in user becomes its administrator. A user can belong to one household at most.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHouseholdRequest'
+      responses:
+        '201':
+          description: The household is created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Household'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /households/{householdId}:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+    get:
+      tags: [Household]
+      operationId: getHousehold
+      summary: A household with its members
+      responses:
+        '200':
+          description: The household.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Household'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/members:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+    post:
+      tags: [Household]
+      operationId: addMember
+      summary: Add a member
+      description: Administrators only. A member with an e-mail is invited and has no access until they accept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRequest'
+      responses:
+        '201':
+          description: The member is added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /households/{householdId}/members/{memberId}:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+      - $ref: '#/components/parameters/MemberId'
+    put:
+      tags: [Household]
+      operationId: updateMember
+      summary: Replace member details
+      description: |
+        Administrators only. Changing the e-mail revokes the current access and creates a new invitation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberRequest'
+      responses:
+        '200':
+          description: The updated member.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Household]
+      operationId: removeMember
+      summary: Remove a member
+      description: Administrators only. The member loses access immediately.
+      responses:
+        '204':
+          description: The member is removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  securitySchemes:
+    authCookie:
+      type: apiKey
+      in: cookie
+      name: DOMA_AUTH
+  parameters:
+    HouseholdId:
+      name: householdId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MemberId:
+      name: memberId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Invalid request (code `VALIDATION_FAILED`), see `errors`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: The user is not signed in (code `UNAUTHENTICATED`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The user is not an administrator or the CSRF token is missing (code `FORBIDDEN`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: |
+        The resource does not exist or the user has no access to it (code `NOT_FOUND`). Both cases look the same.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: |
+        A business rule is broken (codes `EMAIL_ALREADY_USED`, `LAST_ADMIN`, `ALREADY_IN_HOUSEHOLD`), or
+        someone else has changed the same member at the same moment (code `CONCURRENT_CHANGE`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    AuthMethod:
+      type: string
+      enum: [PASSWORD, GOOGLE]
+    AuthMethods:
+      type: object
+      required: [methods]
+      properties:
+        methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthMethod'
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 72
+    CurrentUser:
+      type: object
+      required: [email, memberships, invitations]
+      properties:
+        email:
+          type: string
+        memberships:
+          type: array
+          description: Accepted memberships, currently one at most.
+          items:
+            $ref: '#/components/schemas/Membership'
+        invitations:
+          type: array
+          description: Pending invitations for the e-mail of the user.
+          items:
+            $ref: '#/components/schemas/Invitation'
+    Membership:
+      type: object
+      required: [householdId, householdName, member]
+      properties:
+        householdId:
+          type: string
+          format: uuid
+        householdName:
+          type: string
+        member:
+          $ref: '#/components/schemas/Member'
+    Invitation:
+      type: object
+      required: [id, householdId, householdName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        householdId:
+          type: string
+          format: uuid
+        householdName:
+          type: string
+    Household:
+      type: object
+      required: [id, name, members]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+    CreateHouseholdRequest:
+      type: object
+      required: [name, founderName]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed before validation.
+        founderName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Name of the signed-in user in the household. Trimmed before validation.
+    MemberType:
+      type: string
+      enum: [ADULT, CHILD]
+    MemberRole:
+      type: string
+      enum: [ADMIN, MEMBER]
+    MemberAccess:
+      type: string
+      description: |
+        NONE is a child without an e-mail, INVITED waits for a decision of the user,
+        ACCEPTED has access to the household, DECLINED refused the invitation.
+      enum: [NONE, INVITED, ACCEPTED, DECLINED]
+    Member:
+      type: object
+      required: [id, name, type, role, access]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/MemberType'
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        access:
+          $ref: '#/components/schemas/MemberAccess'
+        email:
+          type: string
+    MemberRequest:
+      type: object
+      description: An adult must have an e-mail. A child must have the MEMBER role.
+      required: [name, type, role]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed before validation.
+        type:
+          $ref: '#/components/schemas/MemberType'
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Compared case-insensitively, unique within the household.
+    ProblemCode:
+      type: string
+      enum:
+        - VALIDATION_FAILED
+        - UNAUTHENTICATED
+        - INVALID_CREDENTIALS
+        - FORBIDDEN
+        - NOT_FOUND
+        - EMAIL_ALREADY_USED
+        - LAST_ADMIN
+        - ALREADY_IN_HOUSEHOLD
+        - CONCURRENT_CHANGE
+        - INTERNAL_ERROR
+    FieldErrorCode:
+      type: string
+      enum: [REQUIRED, TOO_LONG, INVALID_EMAIL, CHILD_CANNOT_BE_ADMIN, INVALID]
+    FieldError:
+      type: object
+      required: [field, code]
+      properties:
+        field:
+          type: string
+          description: Name of the request property.
+        code:
+          $ref: '#/components/schemas/FieldErrorCode'
+    Problem:
+      type: object
+      required: [title, status, code]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          $ref: '#/components/schemas/ProblemCode'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
