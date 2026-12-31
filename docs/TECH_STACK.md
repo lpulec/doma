@@ -104,7 +104,13 @@ doma/
 - **Mock API:** `frontend/mock/`, a Node server without dependencies, types from the generated `schema.ts`. With it the FE runs without the BE (`npm run start:mock`).
 - **Appearance:** the Modrotisk palette as Angular Material tokens in `frontend/src/styles.scss`, the Figtree font. Source of colours and contrast check: `docs/changes/login/design/preview/build-palettes.mjs`.
 
-## To be added during implementation
+## CI and the image registry
+
+- **CI:** GitHub Actions, so far for the backend only, on the free tier.
+- **Registry:** GitHub Container Registry (`ghcr.io/lpulec/doma-backend`).
+- **Image:** the JAR is built on the runner, `backend/Dockerfile` packs it on `eclipse-temurin:27-jre`.
+
+## Doplní se během implementace
 
 The following areas have not been decided yet:
 

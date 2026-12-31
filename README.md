@@ -24,6 +24,18 @@ Outside the `local` and `test` profiles the application does not start without t
 Check: `curl -i localhost:8080/api/health` → `200 OK`.
 The DB connection can be overridden with the variables `DOMA_DB_URL`, `DOMA_DB_USER`, `DOMA_DB_PASSWORD`.
 
+### Backend image
+```
+cd backend && ./mvnw package && docker build -t doma-backend .
+```
+The Dockerfile only packs the JAR, so build the JAR first.
+
+GitHub Actions (`.github/workflows/backend.yml`) tests the backend and builds the image on every pull request that changes it. A push to `main` also publishes `ghcr.io/lpulec/doma-backend` with the tags `latest` and `sha-<commit>` (`linux/amd64`).
+
+The container listens on port 8080. Set the database with `DOMA_DB_URL`, `DOMA_DB_USER` and `DOMA_DB_PASSWORD`.
+
+The package is private by default. To pull it, sign in with a classic personal access token with `read:packages`: `docker login ghcr.io -u <user>`.
+
 ### Frontend
 ```
 cd frontend && npm ci && npm start
