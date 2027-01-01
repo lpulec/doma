@@ -258,6 +258,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/households/{householdId}/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Recipes of a household, one page
+         * @description Unrated recipes are last when sorting by rating, in both directions.
+         *     A page after the last one has no items.
+         */
+        get: operations["listRecipes"];
+        put?: never;
+        /**
+         * Add a recipe
+         * @description Any member with access. The signed-in user is stored as the one who added it.
+         */
+        post: operations["addRecipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/households/{householdId}/recipes/{recipeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                recipeId: components["parameters"]["RecipeId"];
+            };
+            cookie?: never;
+        };
+        /** A recipe with all its details */
+        get: operations["getRecipe"];
+        /**
+         * Replace recipe details
+         * @description Only the member who added the recipe and administrators. Who added it and the ratings do not change.
+         */
+        put: operations["updateRecipe"];
+        post?: never;
+        /**
+         * Delete a recipe
+         * @description Only the member who added the recipe and administrators. Permanent, including the ratings.
+         */
+        delete: operations["deleteRecipe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/households/{householdId}/recipes/{recipeId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                recipeId: components["parameters"]["RecipeId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rate a recipe
+         * @description Any member with access. Replaces the previous rating of the signed-in user.
+         */
+        put: operations["rateRecipe"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/households/{householdId}/recipe-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Labels stored in a household
+         * @description A label is stored when a recipe with it is saved.
+         */
+        get: operations["listRecipeLabels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingredient-units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Units allowed for ingredients */
+        get: operations["listIngredientUnits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -334,12 +451,106 @@ export interface components {
              */
             email?: string;
         };
+        /**
+         * @default CREATED
+         * @enum {string}
+         */
+        RecipeSort: "NAME" | "CREATED" | "RATING";
+        /**
+         * @default DESC
+         * @enum {string}
+         */
+        SortDirection: "ASC" | "DESC";
         /** @enum {string} */
-        ProblemCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "NOT_FOUND" | "EMAIL_ALREADY_USED" | "LAST_ADMIN" | "ALREADY_IN_HOUSEHOLD" | "INTERNAL_ERROR";
+        Difficulty: "LOW" | "MEDIUM" | "HIGH";
+        RecipePage: {
+            items: components["schemas"]["RecipeSummary"][];
+            page: number;
+            size: number;
+            /**
+             * Format: int64
+             * @description Number of recipes on all pages.
+             */
+            totalItems: number;
+        };
+        RecipeSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            labels: string[];
+            difficulty: components["schemas"]["Difficulty"];
+            portions: number;
+            rating: components["schemas"]["RatingSummary"];
+        };
+        RatingSummary: {
+            count: number;
+            /** @description Rounded to one decimal place. Missing when nobody has rated the recipe. */
+            average?: number;
+        };
+        RecipeRating: {
+            count: number;
+            /** @description Rounded to one decimal place. Missing when nobody has rated the recipe. */
+            average?: number;
+            /** @description Stars given by the signed-in user. Missing when they have not rated the recipe. */
+            own?: number;
+        };
+        Recipe: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            portions: number;
+            difficulty: components["schemas"]["Difficulty"];
+            labels: string[];
+            /** @description In the order in which they were entered. */
+            ingredients: components["schemas"]["Ingredient"][];
+            /** @description Preparation steps. */
+            instructions?: string;
+            notes?: string;
+            /** @description Name of the member who added the recipe. Kept after they lose access. */
+            authorName: string;
+            /** Format: date-time */
+            createdAt: string;
+            rating: components["schemas"]["RecipeRating"];
+            /** @description Whether the signed-in user may edit and delete the recipe. */
+            editable: boolean;
+        };
+        /** @description All texts are trimmed before validation. */
+        RecipeRequest: {
+            name: string;
+            portions: number;
+            difficulty: components["schemas"]["Difficulty"];
+            /** @description A label unknown in the household is stored. Labels are compared case-insensitively, the stored spelling wins. */
+            labels: string[];
+            ingredients: components["schemas"]["Ingredient"][];
+            /** @description Preparation steps. An empty text is treated as missing. */
+            instructions?: string;
+            /** @description An empty text is treated as missing. */
+            notes?: string;
+        };
+        Ingredient: {
+            name: string;
+            /** @description At most 2 decimal places. */
+            amount?: number;
+            /** @description One of the units from `GET /ingredient-units`. Only together with an amount. */
+            unit?: string;
+        };
+        RatingRequest: {
+            stars: number;
+        };
+        RecipeLabels: {
+            /** @description Sorted by name. */
+            labels: string[];
+        };
+        IngredientUnits: {
+            /** @description In the order in which they are offered. */
+            units: string[];
+        };
+        /** @enum {string} */
+        ProblemCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "NOT_FOUND" | "EMAIL_ALREADY_USED" | "LAST_ADMIN" | "ALREADY_IN_HOUSEHOLD" | "CONCURRENT_CHANGE" | "INTERNAL_ERROR";
         /** @enum {string} */
         FieldErrorCode: "REQUIRED" | "TOO_LONG" | "INVALID_EMAIL" | "CHILD_CANNOT_BE_ADMIN" | "INVALID";
         FieldError: {
-            /** @description Name of the request property. */
+            /** @description Name of the request property, nested ones in the form `ingredients[0].amount`. */
             field: string;
             code: components["schemas"]["FieldErrorCode"];
         };
@@ -372,7 +583,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description The user is not an administrator or the CSRF token is missing (code `FORBIDDEN`). */
+        /** @description The user may not do this or the CSRF token is missing (code `FORBIDDEN`). */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
@@ -390,7 +601,10 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description A business rule is broken (codes `EMAIL_ALREADY_USED`, `LAST_ADMIN`, `ALREADY_IN_HOUSEHOLD`). */
+        /**
+         * @description A business rule is broken (codes `EMAIL_ALREADY_USED`, `LAST_ADMIN`, `ALREADY_IN_HOUSEHOLD`), or
+         *     someone else has changed the same member or recipe at the same moment (code `CONCURRENT_CHANGE`).
+         */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -404,6 +618,13 @@ export interface components {
         HouseholdId: string;
         MemberId: string;
         InvitationId: string;
+        RecipeId: string;
+        /** @description Page number from 0. */
+        Page: number;
+        /** @description Number of recipes per page. */
+        PageSize: 12 | 24 | 48;
+        RecipeSort: components["schemas"]["RecipeSort"];
+        SortDirection: components["schemas"]["SortDirection"];
     };
     requestBodies: never;
     headers: never;
@@ -602,6 +823,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     createHousehold: {
@@ -741,6 +963,226 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listRecipes: {
+        parameters: {
+            query?: {
+                /** @description Page number from 0. */
+                page?: components["parameters"]["Page"];
+                /** @description Number of recipes per page. */
+                size?: components["parameters"]["PageSize"];
+                sort?: components["parameters"]["RecipeSort"];
+                direction?: components["parameters"]["SortDirection"];
+            };
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page of recipes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeRequest"];
+            };
+        };
+        responses: {
+            /** @description The recipe is added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                recipeId: components["parameters"]["RecipeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recipe. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                recipeId: components["parameters"]["RecipeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated recipe. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                recipeId: components["parameters"]["RecipeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recipe is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    rateRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                recipeId: components["parameters"]["RecipeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingRequest"];
+            };
+        };
+        responses: {
+            /** @description The rating of the recipe including the new one. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeRating"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listRecipeLabels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The labels. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeLabels"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listIngredientUnits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The units. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngredientUnits"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
 }

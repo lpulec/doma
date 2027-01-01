@@ -3,6 +3,9 @@
 ## Done
 - Application skeleton (branch `skeleton`): Docker Compose with PostgreSQL 19, backend (Spring Boot 4.2, hexagonal structure, Flyway, `GET /api/health`), frontend (Angular 22, Material 3, Tailwind 4, app shell with the Vaření navigation), BE/FE/E2E tests.
 
+## In progress
+- Recipes (branch `recipe`): the API contract is confirmed and the FE is done against mocks (`plan-fe.md`). The BE has not started, continue with `plan-be-technical-decisions.md`. Afterwards go through "How to verify" in `intent.md` against the real BE.
+
 ## Otevřené otázky
 - Tailwind se do FE importuje přes samostatný `src/tailwind.css` (v `angular.json`), ne ve `styles.scss`: Sass `@import` je deprecated a build by hlásil varování.
 - `openapi-typescript` deklaruje peer `typescript ^5`, projekt má TS 6. V `package.json` je kvůli tomu `overrides`.
@@ -13,7 +16,7 @@
 - Flyway warns that PostgreSQL 19 is newer than the latest version it has been verified with (18).
 - GHCR is free for now. A private repository has about 2,000 Actions minutes a month.
 ## Open questions
-- The initial FE bundle is 468 kB, the build warning is set to 500 kB. Another library in the initial bundle will require splitting it or adjusting the limit.
+- The initial FE bundle is 488 kB, the build warning is set to 500 kB. Another library in the initial bundle will require splitting it or adjusting the limit.
 - Fonts are loaded from Google Fonts. For the offline mode (task 9) they will have to be bundled with the application.
 - Tailwind is imported into the FE through a separate `src/tailwind.css` (in `angular.json`), not in `styles.scss`: Sass `@import` is deprecated and the build would report a warning.
 - `openapi-typescript` declares the peer `typescript ^5`, the project has TS 6. That is why `package.json` contains `overrides`.

@@ -11,23 +11,27 @@ import {
   type Household,
   type Member,
 } from './data.ts';
+import { handleRecipes, INGREDIENT_UNITS } from './recipes.ts';
+import { createRecipeBooks, type RecipeBooks } from './recipes-data.ts';
+import {
+  conflict,
+  failOn,
+  notFound,
+  ProblemError,
+  text,
+  textError,
+  type Body,
+  type Reply,
+} from './reply.ts';
 
 type Schemas = components['schemas'];
-type Problem = Schemas['Problem'];
-type FieldError = Schemas['FieldError'];
 type MemberRequest = Schemas['MemberRequest'];
 type CreateHouseholdRequest = Schemas['CreateHouseholdRequest'];
-type Body = Record<string, unknown>;
 
 interface Session {
   readonly email: string;
   readonly households: Household[];
-}
-
-interface Reply {
-  readonly status: number;
-  readonly body?: unknown;
-  readonly headers?: Record<string, string>;
+  readonly recipes: RecipeBooks;
 }
 
 const PORT = Number(process.env['MOCK_PORT'] ?? 8081);
@@ -37,18 +41,6 @@ const CSRF_COOKIE = 'XSRF-TOKEN';
 const CLEAR_AUTH = { 'Set-Cookie': `${AUTH_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` };
 
 const sessions = new Map<string, Session>();
-
-class ProblemError extends Error {
-  readonly problem: Problem;
-
-  constructor(status: number, code: Problem['code'], errors?: FieldError[]) {
-    super(code);
-    this.problem = { title: code, status, code, ...(errors ? { errors } : {}) };
-  }
-}
-
-const notFound = () => new ProblemError(404, 'NOT_FOUND');
-const conflict = (code: Problem['code']) => new ProblemError(409, code);
 
 function readCookies(request: IncomingMessage): Map<string, string> {
   const pairs = (request.headers.cookie ?? '').split(';').map((pair) => pair.trim().split('='));
@@ -71,24 +63,13 @@ async function readBody(request: IncomingMessage): Promise<Body> {
   }
 }
 
-const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
-
-function textError(field: string, value: string, max = 100): FieldError[] {
-  if (value === '') {
-    return [{ field, code: 'REQUIRED' }];
-  }
-  return value.length > max ? [{ field, code: 'TOO_LONG' }] : [];
-}
-
-function failOn(errors: FieldError[]): void {
-  if (errors.length > 0) {
-    throw new ProblemError(400, 'VALIDATION_FAILED', errors);
-  }
-}
-
 function signIn(email: string): Record<string, string> {
   const token = randomUUID();
-  sessions.set(token, { email, households: createHouseholds() });
+  sessions.set(token, {
+    email,
+    households: createHouseholds(),
+    recipes: createRecipeBooks(),
+  });
   return { 'Set-Cookie': `${AUTH_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax` };
 }
 
@@ -263,11 +244,17 @@ function changeMembers(
   return { status: 200, body: updated };
 }
 
-function handleHousehold(session: Session, method: string, path: string, body: Body): Reply {
+function handleHousehold(
+  session: Session,
+  method: string,
+  path: string,
+  query: URLSearchParams,
+  body: Body,
+): Reply {
   const [, , id, members, memberId, ...rest] = path.split('/');
   const household = session.households.find((candidate) => candidate.id === id);
   const membership = household?.members.find(isAcceptedBy(session));
-  if (!household || !membership || rest.length > 0) {
+  if (!household || !membership) {
     throw notFound();
   }
   if (session.email === BROKEN_EMAIL) {
@@ -276,8 +263,17 @@ function handleHousehold(session: Session, method: string, path: string, body: B
   if (members === undefined && method === 'GET') {
     return { status: 200, body: household };
   }
+  if (members === 'recipes' || members === 'recipe-labels') {
+    const user = { household, membership, email: session.email };
+    return handleRecipes(session.recipes, user, {
+      method,
+      resource: path.split('/').slice(3),
+      query,
+      body,
+    });
+  }
   const allowed = memberId === undefined ? ['POST'] : ['PUT', 'DELETE'];
-  if (members !== 'members' || !allowed.includes(method)) {
+  if (members !== 'members' || rest.length > 0 || !allowed.includes(method)) {
     throw notFound();
   }
   if (membership.role !== 'ADMIN') {
@@ -303,26 +299,36 @@ function handlePublic(route: string, body: Body): Reply | undefined {
   }
 }
 
-function handlePrivate(session: Session, method: string, path: string, body: Body): Reply {
+function handlePrivate(
+  session: Session,
+  method: string,
+  path: string,
+  query: URLSearchParams,
+  body: Body,
+): Reply {
   if (method === 'GET' && path === '/me') {
     return { status: 200, body: currentUser(session) };
   }
   if (method === 'POST' && path === '/households') {
     return createHousehold(session, body);
   }
+  if (method === 'GET' && path === '/ingredient-units') {
+    return { status: 200, body: { units: INGREDIENT_UNITS } };
+  }
   const invitation = /^\/invitations\/([^/]+)\/(accept|decline)$/.exec(path);
   if (method === 'POST' && invitation) {
     return answerInvitation(session, invitation[1], invitation[2] === 'accept');
   }
   if (path.startsWith('/households/')) {
-    return handleHousehold(session, method, path, body);
+    return handleHousehold(session, method, path, query, body);
   }
   throw notFound();
 }
 
 async function handle(request: IncomingMessage, cookies: Map<string, string>): Promise<Reply> {
   const method = request.method ?? 'GET';
-  const path = new URL(request.url ?? '/', 'http://mock').pathname.replace(/^\/api/, '');
+  const { pathname, searchParams } = new URL(request.url ?? '/', 'http://mock');
+  const path = pathname.replace(/^\/api/, '');
   const csrf = cookies.get(CSRF_COOKIE);
   if (method !== 'GET' && (!csrf || request.headers['x-xsrf-token'] !== csrf)) {
     throw new ProblemError(403, 'FORBIDDEN');
@@ -336,7 +342,7 @@ async function handle(request: IncomingMessage, cookies: Map<string, string>): P
   if (!session) {
     throw new ProblemError(401, 'UNAUTHENTICATED');
   }
-  return handlePrivate(session, method, path, body);
+  return handlePrivate(session, method, path, searchParams, body);
 }
 
 function send(response: ServerResponse, reply: Reply, csrf: string | undefined): void {

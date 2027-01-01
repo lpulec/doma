@@ -16,7 +16,16 @@ The FE supports sign-in, invitations, creating a household and managing members.
 - Modrotisk palette, Figtree font, light and dark mode according to the system, Czech language.
 
 ## Meals (Stravování)
-- `/stravovani` has the tab **Recepty** (`/stravovani/recepty`), so far with an empty state.
+- `/stravovani` has the tab **Recepty** (`/stravovani/recepty`) with the recipes of the household. The BE has no recipes yet, so they work only against the mock server.
+- **List:** cards with the name, average rating and number of ratings, difficulty, number of portions and the first two labels. An unrated recipe has an empty star. Without recipes there is an empty state.
+  - Sorting by „Datum přidání“ (default, newest first), „Název“ or „Hodnocení“, in both directions. Unrated recipes are always last when sorting by rating.
+  - 12, 24 or 48 recipes per page. Page, page size and sorting are in the address, so a reload and a return from a recipe keep them.
+- **Detail** (`/stravovani/recepty/{recipeId}`): all the details, who added the recipe and when. Missing optional parts are left out.
+- **Rating:** every member with access rates a recipe with 1 to 5 stars, saved right away, and may change the rating later.
+- **Adding and editing** (`/stravovani/recepty/novy`, `/stravovani/recepty/{recipeId}/upravit`): required are the name, number of portions (1 to 100), difficulty („Snadný“, „Střední“, „Náročný“) and at least one ingredient. Optional are labels, preparation steps and notes.
+  - An ingredient has a name and optionally an amount and a unit from a fixed list. A unit needs an amount.
+  - Labels are free text. Those already used in the household are offered while typing, letter case does not matter.
+- The author and an administrator may edit and delete a recipe (with a confirmation). Deleting is permanent and includes the ratings.
 
 ## Household (Domácnost)
 - `/domacnost` shows the name, the count and the list of members: type (adult, child), role of an adult (administrator, member) and access state (invitation pending, invitation declined, no access).
