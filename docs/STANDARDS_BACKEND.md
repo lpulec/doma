@@ -19,6 +19,7 @@ The source files for `backend` are in the `backend/` folder. The backend is a st
 - Use Objects.requireNonNull() for required parameters in constructors and public methods
 - Use text blocks for multi-line strings
 - Use record for data carriers
+- Use Lombok (except @Data) for setters, getters a constructors
 
 ## Object mapping
 - All mapping logic belongs in the mapper/ package — never directly in controllers or services
