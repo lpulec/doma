@@ -4,6 +4,7 @@
 - Application skeleton (branch `skeleton`): Docker Compose with PostgreSQL 19, backend (Spring Boot 4.2, hexagonal structure, Flyway, `GET /api/health`), frontend (Angular 22, Material 3, Tailwind 4, app shell with the Vaření navigation), BE/FE/E2E tests.
 
 ## In progress
+- Sign-in page: explanatory texts added (branch `recipe`). Sign-in with Facebook is planned for the future, so the texts do not name Google as the only option.
 - Recipes (branch `recipe`): the API contract is confirmed and the FE is done against mocks (`plan-fe.md`). In the BE the first rule of `plan-be.md` is done (adding, listing and viewing, access), the second rule (other households) is done too, the third rule (who may edit and delete) is done too, as is the fourth (recipes of a removed member stay), the fifth rule (current name of the author) is done too, the sixth rule (required details) is done too, the seventh rule (amount and unit of an ingredient) is done too, the eighth rule (labels) is done too, the ninth rule (rating) is done too, the tenth rule (sorting) is done too, the eleventh rule (pages) is done too, the twelfth and last rule (deleting) is done too, its acceptance test passed without new production code. All endpoints of the contract are implemented. Not tested: deleting a recipe while someone else is saving it probably ends with a server error instead of `409`. Afterwards go through "How to verify" in `intent.md` against the real BE.
 
 ## Otevřené otázky

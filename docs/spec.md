@@ -4,6 +4,7 @@ The FE supports sign-in, invitations, creating a household and managing members.
 
 ## Sign-in
 - The `/prihlaseni` page offers only the methods enabled by the server: e-mail with a password (test user) and a Google account.
+- Under the heading „Vítejte doma“ the page says „Recepty a správa vaší domácnosti na jednom místě.“ Under the Google button is the hint „Máte pozvánku do domácnosti? Použijte účet se stejným e-mailem, na který pozvánka přišla.“ When sign-in with a password is not offered, the text „Vyberte si, jak se chcete přihlásit. Samostatná registrace není potřeba a Doma neukládá vaše heslo.“ is above the button.
 - A user who is not signed in is redirected to sign-in from every page. Sign-out is in the menu under the avatar.
 - After signing in, the user continues according to their situation:
   - with a household to `/stravovani/recepty`,
