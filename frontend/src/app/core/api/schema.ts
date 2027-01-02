@@ -306,6 +306,7 @@ export interface paths {
         /**
          * Delete a recipe
          * @description Only the member who added the recipe and administrators. Permanent, including the ratings.
+         *     The recipe also disappears from the meal plans, shopping lists do not change.
          */
         delete: operations["deleteRecipe"];
         options?: never;
@@ -351,6 +352,185 @@ export interface paths {
          */
         get: operations["listRecipeLabels"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/households/{householdId}/meal-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        /** Meal plans of a household */
+        get: operations["listMealPlans"];
+        put?: never;
+        /**
+         * Create a meal plan
+         * @description Any member with access. The signed-in user is stored as the one who created it.
+         */
+        post: operations["createMealPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/households/{householdId}/meal-plans/{mealPlanId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                mealPlanId: components["parameters"]["MealPlanId"];
+            };
+            cookie?: never;
+        };
+        /** A meal plan with its recipes */
+        get: operations["getMealPlan"];
+        /**
+         * Replace meal plan details
+         * @description Only the member who created the meal plan and administrators. Who created it does not change.
+         */
+        put: operations["updateMealPlan"];
+        post?: never;
+        /**
+         * Delete a meal plan
+         * @description Only the member who created the meal plan and administrators. Permanent. Recipes and shopping lists stay.
+         */
+        delete: operations["deleteMealPlan"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/households/{householdId}/shopping-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        /** Shopping lists of a household */
+        get: operations["listShoppingLists"];
+        put?: never;
+        /**
+         * Create a shopping list from typed items
+         * @description Any member with access. The items are stored as sent, they are not added up.
+         */
+        post: operations["createShoppingList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/households/{householdId}/shopping-lists/from-recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a shopping list from recipes
+         * @description Any member with access. The items are added up from the ingredients of the recipes, in the amounts written
+         *     in them.
+         *     Later changes of the recipes do not change the list.
+         *     Returns 400 with the field `recipeIds` when the list would exceed the limits of items or amounts.
+         */
+        post: operations["createShoppingListFromRecipes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/households/{householdId}/shopping-lists/from-meal-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a shopping list from meal plans
+         * @description Any member with access. The ingredients of all recipes of the meal plans are added up as in `from-recipes`.
+         *     A recipe which is in two of the meal plans counts twice. Later changes of the meal plans do not change the list.
+         *     Returns 400 with the field `mealPlanIds` when the list would exceed the limits of items or amounts.
+         */
+        post: operations["createShoppingListFromMealPlans"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/households/{householdId}/shopping-lists/{shoppingListId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                shoppingListId: components["parameters"]["ShoppingListId"];
+            };
+            cookie?: never;
+        };
+        /** A shopping list with its items */
+        get: operations["getShoppingList"];
+        /**
+         * Replace the name and items of a shopping list
+         * @description Any member with access, no matter who created the list. An outdated `version` is refused with 409
+         *     `CONCURRENT_CHANGE`, before the items are validated against the list.
+         */
+        put: operations["updateShoppingList"];
+        post?: never;
+        /**
+         * Delete a shopping list
+         * @description Any member with access, no matter who created the list. Permanent.
+         */
+        delete: operations["deleteShoppingList"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/households/{householdId}/shopping-lists/{shoppingListId}/items/{itemId}/checked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                shoppingListId: components["parameters"]["ShoppingListId"];
+                itemId: components["parameters"]["ShoppingListItemId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Check off an item or undo it
+         * @description Any member with access, several members may check off items of one list at the same time.
+         *     When they change the same item, the last request wins.
+         *     Changes neither the `version` of the list nor who last updated it.
+         *     Returns 404 also when the item has been removed from the list.
+         */
+        put: operations["checkShoppingListItem"];
         post?: never;
         delete?: never;
         options?: never;
@@ -545,6 +725,140 @@ export interface components {
             /** @description In the order in which they are offered. */
             units: string[];
         };
+        MealPlans: {
+            /** @description Newest first. */
+            items: components["schemas"]["MealPlan"][];
+        };
+        MealPlan: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description In the order in which they were entered. Empty when all of them have been deleted. */
+            recipes: components["schemas"]["MealPlanRecipe"][];
+            /** @description Name of the member who created the meal plan. Kept after they lose access. */
+            authorName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Whether the signed-in user may edit and delete the meal plan. */
+            editable: boolean;
+        };
+        MealPlanRecipe: {
+            /** Format: uuid */
+            id: string;
+            /** @description Current name of the recipe. */
+            name: string;
+        };
+        MealPlanRequest: {
+            /** @description Trimmed before validation. */
+            name: string;
+            /**
+             * @description The order is kept. A repeated recipe is kept once.
+             *     One that does not exist or belongs to another household is refused with 400.
+             */
+            recipeIds: string[];
+        };
+        ShoppingLists: {
+            /** @description Newest first. */
+            items: components["schemas"]["ShoppingListSummary"][];
+        };
+        ShoppingListSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Name of the member who created the list. Kept after they lose access. */
+            authorName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @description Name of the member who last changed the name or the items. Kept after they lose access.
+             *     Missing until the first change. Checking off an item is not a change.
+             */
+            updatedByName?: string;
+        };
+        ShoppingList: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Name of the member who created the list. Kept after they lose access. */
+            authorName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * @description Name of the member who last changed the name or the items. Kept after they lose access.
+             *     Missing until the first change. Checking off an item is not a change.
+             */
+            updatedByName?: string;
+            /** @description In the order in which they were entered or added up. */
+            items: components["schemas"]["ShoppingListItem"][];
+            /**
+             * Format: int64
+             * @description Changes with the name and the items, not with checking off. Sent back when editing the list.
+             */
+            version: number;
+        };
+        ShoppingListItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description At most 2 decimal places. */
+            amount?: number;
+            /** @description Only together with an amount. */
+            unit?: string;
+            /** @description Whether the item is already placed in the basket. */
+            checked: boolean;
+        };
+        CreateShoppingListRequest: {
+            /** @description Trimmed before validation. */
+            name: string;
+            items: components["schemas"]["Ingredient"][];
+        };
+        ShoppingListFromRecipesRequest: {
+            /** @description Trimmed before validation. */
+            name: string;
+            /**
+             * @description A repeated recipe counts once.
+             *     One that does not exist or belongs to another household is refused with 400.
+             */
+            recipeIds: string[];
+        };
+        ShoppingListFromMealPlansRequest: {
+            /** @description Trimmed before validation. */
+            name: string;
+            /**
+             * @description A repeated meal plan counts once. One without recipes is refused with 400.
+             *     One that does not exist or belongs to another household is refused with 400.
+             */
+            mealPlanIds: string[];
+        };
+        UpdateShoppingListRequest: {
+            /** @description Trimmed before validation. */
+            name: string;
+            /**
+             * Format: int64
+             * @description The `version` of the list which was edited.
+             */
+            version: number;
+            /** @description Replaces all items, the order is kept. An item left out is removed. */
+            items: components["schemas"]["ShoppingListItemRequest"][];
+        };
+        ShoppingListItemRequest: {
+            /**
+             * Format: uuid
+             * @description An existing item of the list, which stays checked off if it was. Missing for a new item, which is not
+             *     checked.
+             *     An item that is not in the list or is repeated is refused with 400.
+             */
+            id?: string;
+            /** @description Trimmed before validation. */
+            name: string;
+            /** @description At most 2 decimal places. */
+            amount?: number;
+            /** @description One of the units from `GET /ingredient-units`. Only together with an amount. */
+            unit?: string;
+        };
+        CheckItemRequest: {
+            checked: boolean;
+        };
         /** @enum {string} */
         ProblemCode: "VALIDATION_FAILED" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "NOT_FOUND" | "EMAIL_ALREADY_USED" | "LAST_ADMIN" | "ALREADY_IN_HOUSEHOLD" | "CONCURRENT_CHANGE" | "INTERNAL_ERROR";
         /** @enum {string} */
@@ -603,7 +917,8 @@ export interface components {
         };
         /**
          * @description A business rule is broken (codes `EMAIL_ALREADY_USED`, `LAST_ADMIN`, `ALREADY_IN_HOUSEHOLD`), or
-         *     someone else has changed the same member or recipe at the same moment (code `CONCURRENT_CHANGE`).
+         *     someone else has changed the same member, recipe, meal plan or shopping list at the same moment or, for
+         *     a shopping list, since the sent `version` was read (code `CONCURRENT_CHANGE`).
          */
         Conflict: {
             headers: {
@@ -619,6 +934,9 @@ export interface components {
         MemberId: string;
         InvitationId: string;
         RecipeId: string;
+        MealPlanId: string;
+        ShoppingListId: string;
+        ShoppingListItemId: string;
         /** @description Page number from 0. */
         Page: number;
         /** @description Number of recipes per page. */
@@ -1161,6 +1479,368 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMealPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The meal plans. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlans"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createMealPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MealPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description The meal plan is created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlan"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getMealPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                mealPlanId: components["parameters"]["MealPlanId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The meal plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlan"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateMealPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                mealPlanId: components["parameters"]["MealPlanId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MealPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated meal plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MealPlan"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteMealPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                mealPlanId: components["parameters"]["MealPlanId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The meal plan is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listShoppingLists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shopping lists. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingLists"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createShoppingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateShoppingListRequest"];
+            };
+        };
+        responses: {
+            /** @description The shopping list is created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createShoppingListFromRecipes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingListFromRecipesRequest"];
+            };
+        };
+        responses: {
+            /** @description The shopping list is created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createShoppingListFromMealPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingListFromMealPlansRequest"];
+            };
+        };
+        responses: {
+            /** @description The shopping list is created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getShoppingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                shoppingListId: components["parameters"]["ShoppingListId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shopping list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateShoppingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                shoppingListId: components["parameters"]["ShoppingListId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateShoppingListRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated shopping list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShoppingList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteShoppingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                shoppingListId: components["parameters"]["ShoppingListId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shopping list is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    checkShoppingListItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                householdId: components["parameters"]["HouseholdId"];
+                shoppingListId: components["parameters"]["ShoppingListId"];
+                itemId: components["parameters"]["ShoppingListItemId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckItemRequest"];
+            };
+        };
+        responses: {
+            /** @description The state is saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
     };
