@@ -11,9 +11,15 @@ import cz.pulec.doma.domain.model.ConcurrentChangeException;
 import cz.pulec.doma.domain.model.EmailAlreadyUsedException;
 import cz.pulec.doma.domain.model.EmailRequiredException;
 import cz.pulec.doma.domain.model.InvalidIngredientException;
+import cz.pulec.doma.domain.model.InvalidItemException;
 import cz.pulec.doma.domain.model.LastAdministratorException;
+import cz.pulec.doma.domain.model.MealPlanChangeForbiddenException;
 import cz.pulec.doma.domain.model.NotFoundException;
 import cz.pulec.doma.domain.model.RecipeChangeForbiddenException;
+import cz.pulec.doma.domain.model.RecipeDeletedException;
+import cz.pulec.doma.domain.model.ShoppingListTooLargeException;
+import cz.pulec.doma.domain.model.UnavailableMealPlanException;
+import cz.pulec.doma.domain.model.UnavailableRecipeException;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -57,7 +63,8 @@ class ProblemExceptionHandler {
 		return Problems.of(HttpStatus.CONFLICT, ProblemCode.CONCURRENT_CHANGE);
 	}
 
-	@ExceptionHandler({AdministratorRequiredException.class, RecipeChangeForbiddenException.class})
+	@ExceptionHandler({AdministratorRequiredException.class, RecipeChangeForbiddenException.class,
+			MealPlanChangeForbiddenException.class})
 	ProblemDetail forbidden() {
 		return Problems.of(HttpStatus.FORBIDDEN, ProblemCode.FORBIDDEN);
 	}
@@ -85,9 +92,43 @@ class ProblemExceptionHandler {
 		return validationFailed(List.of(new FieldError(field, FieldErrorCode.INVALID)));
 	}
 
+	@ExceptionHandler(InvalidItemException.class)
+	ProblemDetail invalidItem(InvalidItemException exception) {
+		var field = "items[%d].%s".formatted(exception.index(), exception.property());
+		return validationFailed(List.of(new FieldError(field, FieldErrorCode.INVALID)));
+	}
+
+	@ExceptionHandler(UnavailableRecipeException.class)
+	ProblemDetail unavailableRecipe(UnavailableRecipeException exception) {
+		return invalidAt("recipeIds", exception.index());
+	}
+
+	@ExceptionHandler(ShoppingListTooLargeException.class)
+	ProblemDetail shoppingListTooLarge(ShoppingListTooLargeException exception) {
+		var field = switch (exception.source()) {
+			case RECIPES -> "recipeIds";
+			case MEAL_PLANS -> "mealPlanIds";
+		};
+		return validationFailed(List.of(new FieldError(field, FieldErrorCode.INVALID)));
+	}
+
+	@ExceptionHandler(RecipeDeletedException.class)
+	ProblemDetail recipeDeleted() {
+		return validationFailed(List.of(new FieldError("recipeIds", FieldErrorCode.INVALID)));
+	}
+
+	@ExceptionHandler(UnavailableMealPlanException.class)
+	ProblemDetail unavailableMealPlan(UnavailableMealPlanException exception) {
+		return invalidAt("mealPlanIds", exception.index());
+	}
+
 	@ExceptionHandler(InvalidPageSizeException.class)
 	ProblemDetail invalidPageSize() {
 		return validationFailed(List.of(new FieldError("size", FieldErrorCode.INVALID)));
+	}
+
+	private static ProblemDetail invalidAt(String field, int index) {
+		return validationFailed(List.of(new FieldError("%s[%d]".formatted(field, index), FieldErrorCode.INVALID)));
 	}
 
 	private static ProblemDetail validationFailed(List<FieldError> errors) {

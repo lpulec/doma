@@ -9,6 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import cz.pulec.doma.application.ports.out.HouseholdPort;
+import cz.pulec.doma.application.ports.out.MealPlanPort;
+import cz.pulec.doma.application.ports.out.ShoppingListPort;
 import cz.pulec.doma.application.ports.out.RecipePort;
 import cz.pulec.doma.application.ports.out.UserAccountPort;
 import cz.pulec.doma.domain.model.AlreadyInHouseholdException;
@@ -30,13 +32,15 @@ class InvitationServiceTest {
 	private final HouseholdPort householdPort = mock(HouseholdPort.class);
 	private final UserAccountPort userAccountPort = mock(UserAccountPort.class);
 	private final RecipePort recipePort = mock(RecipePort.class);
+	private final MealPlanPort mealPlanPort = mock(MealPlanPort.class);
+	private final ShoppingListPort shoppingListPort = mock(ShoppingListPort.class);
 	private final UserAccount jana = new UserAccount(UUID.randomUUID(), "jana@example.com", "google-jana");
 	private final UserAccount petra = new UserAccount(UUID.randomUUID(), "petra@example.com", "google-petra");
 	private final Member invitedJana = Member.added("Jana", MemberType.ADULT, MemberRole.MEMBER,
 			"jana@example.com");
 	private final Household novakovi = Household.found("Novákovi", petra, "Petra").add(invitedJana);
 	private final InvitationService service = new InvitationService(householdPort, userAccountPort,
-			recipePort);
+			recipePort, mealPlanPort, shoppingListPort);
 
 	@Test
 	@DisplayName("The one where Jana accepts the invitation and the household is saved with her access.")
@@ -62,6 +66,8 @@ class InvitationServiceTest {
 		service.acceptInvitation(jana.id(), invitedJana.id());
 
 		verify(recipePort).renameAuthor(novakovi.id(), jana.id(), "Jana");
+		verify(mealPlanPort).renameAuthor(novakovi.id(), jana.id(), "Jana");
+		verify(shoppingListPort).renameMember(novakovi.id(), jana.id(), "Jana");
 	}
 
 	@Test

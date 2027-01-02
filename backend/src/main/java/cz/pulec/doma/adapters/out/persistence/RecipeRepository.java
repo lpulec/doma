@@ -1,10 +1,12 @@
 package cz.pulec.doma.adapters.out.persistence;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -40,6 +42,16 @@ interface RecipeRepository extends JpaRepository<RecipeEntity, UUID> {
 					recipe.created_at desc, recipe.id
 			""", countQuery = "select count(*) from recipe where household_id = :householdId")
 	Page<RecipeCardRow> findCards(UUID householdId, String chosen, Pageable pageable);
+
+	@EntityGraph(attributePaths = "ingredients")
+	List<RecipeEntity> findByHouseholdIdAndIdIn(UUID householdId, Collection<UUID> recipeIds);
+
+	@Query("""
+			select new cz.pulec.doma.adapters.out.persistence.RecipeName(recipe.id, recipe.name)
+			from RecipeEntity recipe
+			where recipe.householdId = :householdId and recipe.id in :recipeIds
+			""")
+	List<RecipeName> findNames(UUID householdId, Collection<UUID> recipeIds);
 
 	@Query("""
 			select new cz.pulec.doma.adapters.out.persistence.RecipeLabelName(recipe.id, label.name)

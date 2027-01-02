@@ -1,5 +1,8 @@
 package cz.pulec.doma.adapters.out.persistence.mapper;
 
+import java.util.List;
+import cz.pulec.doma.domain.model.Ingredient;
+import cz.pulec.doma.adapters.out.persistence.IngredientEmbeddable;
 import cz.pulec.doma.adapters.out.persistence.LabelEntity;
 import cz.pulec.doma.adapters.out.persistence.RecipeEntity;
 import cz.pulec.doma.domain.model.Recipe;
@@ -22,6 +25,8 @@ public interface RecipeMapper {
 	@Mapping(target = "version", ignore = true)
 	@Mapping(target = "labels", ignore = true)
 	void updateEntity(Recipe recipe, @MappingTarget RecipeEntity entity);
+
+	List<Ingredient> toIngredients(List<IngredientEmbeddable> ingredients);
 
 	default String toLabelName(LabelEntity label) {
 		return label.getName();

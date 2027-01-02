@@ -3,6 +3,8 @@ package cz.pulec.doma.application.service;
 import cz.pulec.doma.application.ports.in.AcceptInvitationUseCase;
 import cz.pulec.doma.application.ports.in.DeclineInvitationUseCase;
 import cz.pulec.doma.application.ports.out.HouseholdPort;
+import cz.pulec.doma.application.ports.out.MealPlanPort;
+import cz.pulec.doma.application.ports.out.ShoppingListPort;
 import cz.pulec.doma.application.ports.out.RecipePort;
 import cz.pulec.doma.application.ports.out.UserAccountPort;
 import cz.pulec.doma.domain.model.AccountNotFoundException;
@@ -29,6 +31,10 @@ public class InvitationService implements AcceptInvitationUseCase, DeclineInvita
 	private final UserAccountPort userAccountPort;
 	@NonNull
 	private final RecipePort recipePort;
+	@NonNull
+	private final MealPlanPort mealPlanPort;
+	@NonNull
+	private final ShoppingListPort shoppingListPort;
 
 	@Override
 	public Membership acceptInvitation(UUID userId, UUID invitationId) {
@@ -39,7 +45,10 @@ public class InvitationService implements AcceptInvitationUseCase, DeclineInvita
 		householdPort.save(household);
 		var membership = household.membershipOf(userId);
 		// The member may have been renamed while without access.
-		recipePort.renameAuthor(membership.householdId(), userId, membership.member().name());
+		var memberName = membership.member().name();
+		recipePort.renameAuthor(membership.householdId(), userId, memberName);
+		mealPlanPort.renameAuthor(membership.householdId(), userId, memberName);
+		shoppingListPort.renameMember(membership.householdId(), userId, memberName);
 		return membership;
 	}
 

@@ -51,7 +51,7 @@ public class RecipeService implements AddRecipeUseCase, GetRecipeUseCase, ListRe
 
 	@Override
 	public RecipeView addRecipe(UUID userId, UUID householdId, RecipeDetails details) {
-		var membership = requireMembership(userId, householdId);
+		var membership = HouseholdAccess.require(householdPort, userId, householdId);
 		var member = membership.member();
 		details.requireValidIngredients(properties.units());
 		// The database keeps microseconds, the returned recipe must equal the stored one.
@@ -65,7 +65,7 @@ public class RecipeService implements AddRecipeUseCase, GetRecipeUseCase, ListRe
 	@Override
 	@Transactional(readOnly = true)
 	public RecipeView getRecipe(UUID userId, UUID householdId, UUID recipeId) {
-		var membership = requireMembership(userId, householdId);
+		var membership = HouseholdAccess.require(householdPort, userId, householdId);
 		var recipe = findRecipe(householdId, recipeId);
 		return viewBy(membership, recipe, ratingPort.find(recipeId, userId));
 	}
@@ -78,20 +78,20 @@ public class RecipeService implements AddRecipeUseCase, GetRecipeUseCase, ListRe
 	@Override
 	@Transactional(readOnly = true)
 	public RecipePage listRecipes(UUID userId, UUID householdId, int page, int size, RecipeOrder order) {
-		requireMembership(userId, householdId);
+		HouseholdAccess.require(householdPort, userId, householdId);
 		return recipePort.findPage(householdId, page, size, order);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public List<String> listLabels(UUID userId, UUID householdId) {
-		requireMembership(userId, householdId);
+		HouseholdAccess.require(householdPort, userId, householdId);
 		return labelPort.findNames(householdId);
 	}
 
 	@Override
 	public Rating rateRecipe(UUID userId, UUID householdId, UUID recipeId, int stars) {
-		requireMembership(userId, householdId);
+		HouseholdAccess.require(householdPort, userId, householdId);
 		if (!recipePort.exists(householdId, recipeId)) {
 			throw new NotFoundException();
 		}
@@ -101,7 +101,7 @@ public class RecipeService implements AddRecipeUseCase, GetRecipeUseCase, ListRe
 
 	@Override
 	public RecipeView updateRecipe(UUID userId, UUID householdId, UUID recipeId, RecipeDetails details) {
-		var membership = requireMembership(userId, householdId);
+		var membership = HouseholdAccess.require(householdPort, userId, householdId);
 		var recipe = findEditableRecipe(membership, recipeId);
 		details.requireValidIngredients(properties.units());
 		var edited = recipe.withDetails(withStoredLabels(householdId, details));
@@ -111,7 +111,7 @@ public class RecipeService implements AddRecipeUseCase, GetRecipeUseCase, ListRe
 
 	@Override
 	public void deleteRecipe(UUID userId, UUID householdId, UUID recipeId) {
-		findEditableRecipe(requireMembership(userId, householdId), recipeId);
+		findEditableRecipe(HouseholdAccess.require(householdPort, userId, householdId), recipeId);
 		recipePort.delete(householdId, recipeId);
 	}
 
@@ -134,12 +134,6 @@ public class RecipeService implements AddRecipeUseCase, GetRecipeUseCase, ListRe
 
 	private Recipe findRecipe(UUID householdId, UUID recipeId) {
 		return recipePort.findById(householdId, recipeId).orElseThrow(NotFoundException::new);
-	}
-
-	private Membership requireMembership(UUID userId, UUID householdId) {
-		return householdPort.findMembership(userId)
-				.filter(membership -> membership.householdId().equals(householdId))
-				.orElseThrow(NotFoundException::new);
 	}
 
 }
