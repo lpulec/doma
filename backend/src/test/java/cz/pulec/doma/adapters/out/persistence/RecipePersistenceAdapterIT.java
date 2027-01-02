@@ -2,6 +2,7 @@ package cz.pulec.doma.adapters.out.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
@@ -114,6 +115,45 @@ class RecipePersistenceAdapterIT {
 
 		assertThat(adapter.exists(household.id(), recipe.id())).isTrue();
 		assertThat(adapter.exists(UUID.randomUUID(), recipe.id())).isFalse();
+	}
+
+	@Test
+	@DisplayName("The one where only the names of the household's own recipes are found among the asked ones.")
+	void namesAreFoundForRecipesOfTheHouseholdOnly() {
+		var petra = saveAccount();
+		var household = saveHousehold(petra);
+		var createdAt = Instant.parse("2027-01-01T10:00:00Z");
+		var gulas = recipe(household, petra, "Guláš", createdAt);
+		var notAsked = recipe(household, petra, "Dort", createdAt);
+		var karel = saveAccount();
+		var ofOtherHousehold = recipe(saveHousehold(karel), karel, "Cuketa", createdAt);
+		adapter.save(gulas);
+		adapter.save(notAsked);
+		adapter.save(ofOtherHousehold);
+		flushAndClear();
+
+		var names = adapter.findNames(household.id(), List.of(gulas.id(), ofOtherHousehold.id(), UUID.randomUUID()));
+
+		assertThat(names).containsExactly(entry(gulas.id(), "Guláš"));
+	}
+
+	@Test
+	@DisplayName("The one where ingredients are read for the recipes of the household only, in their order.")
+	void ingredientsAreFoundForRecipesOfTheHousehold() {
+		var petra = saveAccount();
+		var household = saveHousehold(petra);
+		var otherHousehold = saveHousehold(saveAccount());
+		var svickova = recipe(household, petra, "Svíčková", Instant.parse("2027-01-01T10:00:00Z"));
+		var foreign = recipe(otherHousehold, petra, "Guláš", Instant.parse("2027-01-01T10:00:00Z"));
+		adapter.save(svickova);
+		adapter.save(foreign);
+		flushAndClear();
+
+		var ingredients = adapter.findIngredients(household.id(), List.of(svickova.id(), foreign.id()));
+
+		assertThat(ingredients).containsOnlyKeys(svickova.id());
+		assertThat(ingredients.get(svickova.id())).extracting(Ingredient::name)
+				.containsExactlyElementsOf(svickova.details().ingredients().stream().map(Ingredient::name).toList());
 	}
 
 	@Test

@@ -37,6 +37,7 @@ nav {
   flex: 1;
   display: flex;
   justify-content: space-around;
+  gap: 6px;
   padding: 9px 6px 8px;
   border-radius: 26px;
   background: var(--mat-sys-surface-container-low);
@@ -54,6 +55,7 @@ a:not(.skip) {
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.2;
+  text-align: center;
   color: var(--mat-sys-on-surface-variant);
 }
 

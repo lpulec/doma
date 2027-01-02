@@ -10,6 +10,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import cz.pulec.doma.application.ports.out.HouseholdPort;
+import cz.pulec.doma.application.ports.out.MealPlanPort;
+import cz.pulec.doma.application.ports.out.ShoppingListPort;
 import cz.pulec.doma.application.ports.out.RecipePort;
 import cz.pulec.doma.application.ports.out.UserAccountPort;
 import cz.pulec.doma.domain.model.AccountNotFoundException;
@@ -35,10 +37,12 @@ class HouseholdServiceTest {
 	private final HouseholdPort householdPort = mock(HouseholdPort.class);
 	private final UserAccountPort userAccountPort = mock(UserAccountPort.class);
 	private final RecipePort recipePort = mock(RecipePort.class);
+	private final MealPlanPort mealPlanPort = mock(MealPlanPort.class);
+	private final ShoppingListPort shoppingListPort = mock(ShoppingListPort.class);
 	private final UserAccount petra = new UserAccount(UUID.randomUUID(), "petra@example.com", "google-petra");
 	private final Household household = Household.found("Novákovi", petra, "Petra");
 	private final HouseholdService service = new HouseholdService(householdPort, userAccountPort,
-			recipePort);
+			recipePort, mealPlanPort, shoppingListPort);
 
 	@Test
 	@DisplayName("The one where Petra creates a household and it is saved with her as the founder.")
@@ -196,6 +200,8 @@ class HouseholdServiceTest {
 				adult("Tomáš Novák", "tomas@example.com"));
 
 		verify(recipePort).renameAuthor(withTomas.id(), tomasId, "Tomáš Novák");
+		verify(mealPlanPort).renameAuthor(withTomas.id(), tomasId, "Tomáš Novák");
+		verify(shoppingListPort).renameMember(withTomas.id(), tomasId, "Tomáš Novák");
 	}
 
 	private static MemberDetails adult(String name, String email) {

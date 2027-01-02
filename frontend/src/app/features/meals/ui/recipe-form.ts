@@ -18,16 +18,22 @@ import {
   required,
   validate,
 } from '@angular/forms/signals';
-import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
-import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatError, MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { MatOption, MatSelect } from '@angular/material/select';
 import { toSubmissionErrors } from '../../../core/http/submission-errors';
-import { isAmount } from '../data/amount';
+import {
+  emptyIngredient,
+  ingredientRules,
+  invalid,
+  isBlank,
+  tooLong,
+} from '../../../shared/ingredients/ingredient-draft';
+import { IngredientFields } from '../../../shared/ingredients/ingredient-fields';
 import { DIFFICULTY_LABELS } from '../data/difficulty';
 import { Difficulty, Recipe, RecipeRequest } from '../data/recipe-api';
-import { emptyIngredient, isBlank, RecipeDraft, toDraft, toRequest } from '../data/recipe-draft';
+import { RecipeDraft, toDraft, toRequest } from '../data/recipe-draft';
 import { DifficultyMark } from './difficulty-mark';
 import { LabelInput } from './label-input';
 
@@ -43,17 +49,14 @@ const MAX_TEXT = 10_000;
     DifficultyMark,
     FormField,
     FormRoot,
+    IngredientFields,
     LabelInput,
     MatButton,
     MatButtonToggle,
     MatButtonToggleGroup,
     MatError,
     MatFormField,
-    MatIconButton,
     MatInput,
-    MatLabel,
-    MatOption,
-    MatSelect,
   ],
   template: `
     <form [formRoot]="form">
@@ -107,36 +110,14 @@ const MAX_TEXT = 10_000;
         <legend class="label">Ingredience</legend>
         <!-- A field stays the same object for its row. Reading a removed one, even its ID, fails. -->
         @for (row of form.ingredients; track row; let index = $index) {
-          <div class="ingredient" role="group" [attr.aria-label]="'Ingredience ' + (index + 1)">
-            <mat-form-field class="name" appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Název ingredience</mat-label>
-              <input matInput autocomplete="off" [formField]="row.name" />
-              <mat-error>{{ row.name().errors()[0]?.message }}</mat-error>
-            </mat-form-field>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Množství</mat-label>
-              <input matInput inputmode="decimal" autocomplete="off" [formField]="row.amount" />
-              <mat-error>{{ row.amount().errors()[0]?.message }}</mat-error>
-            </mat-form-field>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Jednotka</mat-label>
-              <mat-select [formField]="row.unit">
-                <mat-option [value]="null">Bez jednotky</mat-option>
-                @for (unit of offeredUnits(); track unit) {
-                  <mat-option [value]="unit">{{ unit }}</mat-option>
-                }
-              </mat-select>
-              <mat-error>{{ row.unit().errors()[0]?.message }}</mat-error>
-            </mat-form-field>
-            <button
-              matIconButton
-              type="button"
-              [attr.aria-label]="'Odebrat ingredienci ' + (row.name().value() || index + 1)"
-              (click)="removeIngredient(index)"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-            </button>
-          </div>
+          <doma-ingredient-fields
+            role="group"
+            [attr.aria-label]="'Ingredience ' + (index + 1)"
+            [field]="row"
+            [units]="offeredUnits()"
+            [removeLabel]="'Odebrat ingredienci ' + (row.name().value() || index + 1)"
+            (removed)="removeIngredient(index)"
+          />
         }
         @if (form.ingredients().errors()[0]?.message; as message) {
           <p class="error small" role="alert">{{ message }}</p>
@@ -187,6 +168,11 @@ const MAX_TEXT = 10_000;
       display: grid;
       gap: 6px;
       max-width: 720px;
+
+      /* Lets the fields of an ingredient stand in one row. */
+      @media (width >= 768px) {
+        container-type: inline-size;
+      }
     }
     label,
     .label {
@@ -214,32 +200,16 @@ const MAX_TEXT = 10_000;
       gap: 12px;
       margin-top: 14px;
     }
-    .ingredient button {
-      margin-top: 5px;
-    }
     .ingredients legend {
       margin-bottom: 10px;
     }
-    .ingredient {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px;
-      gap: 10px 8px;
-      align-items: start;
-      width: 100%;
+    doma-ingredient-fields {
       padding-bottom: 14px;
       border-bottom: 1px solid var(--mat-sys-outline-variant);
 
       @media (width >= 768px) {
-        grid-template-columns: minmax(0, 1fr) 132px 156px 48px;
         padding-bottom: 0;
         border-bottom: 0;
-      }
-    }
-    .name {
-      grid-column: 1 / -1;
-
-      @media (width >= 768px) {
-        grid-column: auto;
       }
     }
     .error {
@@ -284,28 +254,13 @@ export class RecipeForm {
       maxLength(path.labels, MAX_LABELS, {
         message: `Recept může mít nejvýše ${MAX_LABELS} štítků.`,
       });
-      applyEach(path.ingredients, (row) => {
-        validate(row.name, ({ value, valueOf }) => {
-          const isIgnored = isBlank(valueOf(row)) && !valueOf(path.ingredients).every(isBlank);
-          return value().trim() || isIgnored
-            ? tooLong(value(), 100)
-            : invalid('Vyplňte název ingredience.');
-        });
-        validate(row.amount, ({ value, valueOf }) => {
-          if (!value().trim()) {
-            return valueOf(row.unit) ? invalid('K jednotce vyplňte množství.') : undefined;
-          }
-          return isAmount(value())
-            ? undefined
-            : invalid('Zadejte číslo větší než 0, nejvýše se 2 desetinnými místy.');
-        });
-        validate(row.unit, ({ value }) => {
-          const unit = value();
-          return unit === null || this.units().includes(unit)
-            ? undefined
-            : invalid('Tahle jednotka už není v nabídce. Vyberte jinou.');
-        });
-      });
+      applyEach(path.ingredients, (row) =>
+        ingredientRules(row, {
+          units: () => this.units(),
+          mayBeBlank: (valueOf) => !valueOf(path.ingredients).every(isBlank),
+          nameRequired: 'Vyplňte název ingredience.',
+        }),
+      );
       validate(path.instructions, ({ value }) => tooLong(value(), MAX_TEXT));
       validate(path.notes, ({ value }) => tooLong(value(), MAX_TEXT));
     },
@@ -388,10 +343,3 @@ export class RecipeForm {
     };
   }
 }
-
-const invalid = (message: string) => ({ kind: 'invalid', message });
-
-const tooLong = (text: string, max: number) =>
-  text.trim().length > max
-    ? invalid(`Text může mít nejvýše ${max.toLocaleString('cs')} znaků.`)
-    : undefined;

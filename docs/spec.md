@@ -1,6 +1,6 @@
 # Doma: specification (current state)
 
-The FE supports sign-in, invitations, creating a household and managing members. **The BE has only the Google sign-in, creating and reading a household, managing members, answering an invitation and the first part of recipes (adding, listing, viewing, editing and deleting) so far**, so the FE works only against the mock server (`npm run start:mock`). Against the real BE it shows that the application cannot be loaded.
+The FE supports sign-in, invitations, creating a household, managing members, recipes, meal plans and shopping lists. The BE implements all of it except signing out and the sign-in with e-mail and password; those work only against the mock server (`npm run start:mock`).
 
 ## Sign-in
 - The `/prihlaseni` page offers only the methods enabled by the server: e-mail with a password (test user) and a Google account.
@@ -12,12 +12,12 @@ The FE supports sign-in, invitations, creating a household and managing members.
   - otherwise to `/zalozeni-domacnosti`, where they fill in the household name and their own name and become the administrator.
 
 ## Navigation and appearance
-- The main navigation has the items **Stravování** (default) and **Domácnost**. Up to 767 px it is a floating bar at the bottom, from 768 px a narrow rail on the left, from 1200 px a side panel with labels.
+- The main navigation has the items **Stravování** (default), **Nákupní seznamy** and **Domácnost**. Up to 767 px it is a floating bar at the bottom, from 768 px a narrow rail on the left, from 1200 px a side panel with labels.
 - The main action of a page is a button next to the bar on mobile, otherwise a button next to the heading.
 - Modrotisk palette, Figtree font, light and dark mode according to the system, Czech language.
 
 ## Meals (Stravování)
-- `/stravovani` has the tab **Recepty** (`/stravovani/recepty`) with the recipes of the household. The BE can only add, list, view, edit and delete them so far (see below), the rest works only against the mock server.
+- `/stravovani` has the tabs **Recepty** (`/stravovani/recepty`) with the recipes of the household and **Stravovací plány** (`/stravovani/plany`).
 - **List:** cards with the name, average rating and number of ratings, difficulty, number of portions and the first two labels. An unrated recipe has an empty star. Without recipes there is an empty state.
   - Sorting by „Datum přidání“ (default, newest first), „Název“ or „Hodnocení“, in both directions. Unrated recipes are always last when sorting by rating.
   - 12, 24 or 48 recipes per page. Page, page size and sorting are in the address, so a reload and a return from a recipe keep them.
@@ -26,7 +26,27 @@ The FE supports sign-in, invitations, creating a household and managing members.
 - **Adding and editing** (`/stravovani/recepty/novy`, `/stravovani/recepty/{recipeId}/upravit`): required are the name, number of portions (1 to 100), difficulty („Snadný“, „Střední“, „Náročný“) and at least one ingredient. Optional are labels, preparation steps and notes.
   - An ingredient has a name and optionally an amount and a unit from a fixed list. A unit needs an amount.
   - Labels are free text. Those already used in the household are offered while typing, letter case does not matter.
-- The author and an administrator may edit and delete a recipe (with a confirmation). Deleting is permanent and includes the ratings.
+- The author and an administrator may edit and delete a recipe (with a confirmation). Deleting is permanent, includes the ratings and removes the recipe from the meal plans.
+- **Selection for a shopping list:** each card has a check box. With the first chosen recipe a bar appears with „Vybráno: N“, „Zrušit výběr“ and „Vytvořit nákupní seznam“. The selection (at most 50 recipes) survives paging, sorting, opening a recipe and switching tabs, but not a reload.
+
+### Meal plans (Stravovací plány)
+- A plan is a named group of recipes, without days. Every member with access views and creates plans, the author and administrators edit and delete them (deleting with a confirmation).
+- The tab shows cards from the newest: name, author, date and the first 5 recipes, the rest after „Zobrazit všechny recepty (N)“. A plan has no detail page.
+- Creating and editing (`/stravovani/plany/novy`, `/stravovani/plany/{mealPlanId}/upravit`): a name (up to 100 characters, trimmed) and 1 to 50 recipes, each only once, chosen from all recipes of the household by name, without search.
+- Up to 10 plans can be chosen for a shopping list. A plan without recipes (all were deleted) cannot be chosen.
+
+### Creating a shopping list from recipes or plans
+- The dialog „Nový nákupní seznam“ offers a name: that of the single chosen recipe or plan, otherwise „Nákup 2. ledna“ with today's date. Afterwards the overview of the lists opens with the new list at the top.
+- Ingredients with the same name (regardless of letter case and surrounding spaces) are added up in the same unit, g with kg and ml with l. An ingredient without an amount is listed once, separately. A recipe in two chosen plans counts twice.
+- A total in g or ml is written in kg or l when it is at least 1 kg or 1 l and needs at most two decimal places there. A list with more than 500 items or an amount above 999999.99 is not created.
+
+## Shopping lists (Nákupní seznamy)
+The list is a snapshot, later changes of recipes and plans do not affect it. Every member with access views, edits and deletes every list.
+- **Overview** (`/nakupni-seznamy`), from the newest: day and month, name, author and „Poslední úprava: …“ once someone has changed it. From 1024 px the chosen list is shown next to the overview, below it on its own screen.
+- **By hand** („Vytvořit seznam“, `/nakupni-seznamy/novy`): a name and at least one item, without recipes and plans.
+- **Detail** (`/nakupni-seznamy/{shoppingListId}`): amounts, names and check boxes. Checked items move to „V košíku“ at the bottom and return to their place when unchecked. A check is saved at once and does not change who last updated the list.
+- **Editing in place:** tapping an item or the name of the list turns it into fields, „Přidat položku“ adds one. Nothing is saved until „Uložit změny“, leaving earlier asks first. If someone else has saved the list in the meantime, saving is refused and „Načíst aktuální seznam“ loads theirs, dropping the typed changes.
+- Changes by other members show after the list is opened or loaded again, there are no live updates and no offline mode.
 
 ## Household (Domácnost)
 - `/domacnost` shows the name, the count and the list of members: type (adult, child), role of an adult (administrator, member) and access state (invitation pending, invitation declined, no access).
@@ -55,8 +75,11 @@ The FE supports sign-in, invitations, creating a household and managing members.
   - `GET /api/households/{householdId}/recipes/{recipeId}`: the recipe. Returns `404` also when the household has no such recipe.
   - `PUT` and `DELETE` on the same address: only the member who added the recipe and administrators, others get `403`. Who added it does not change, and they keep this right when removed and added again. The recipes of a removed member stay, with their name. Recipes show the current name: renaming a member with access, or accepting an invitation, updates it. A recipe without a name, number of portions, difficulty or at least one ingredient, or with a number of portions outside 1 to 100, is refused with `400` and the field errors. The same goes for an ingredient with an amount of 0 or with more than two decimal places, a unit without an amount or a unit which is not on the list. The list of units is set in the configuration (`doma.recipes.units`). Of two simultaneous changes the later one is refused with `409` `CONCURRENT_CHANGE`, the same as for members. Spaces around the name, labels, ingredient names, preparation steps and notes are removed before validation; a name, label or ingredient name of only spaces is refused, preparation steps or notes of only spaces count as missing. A label is stored for the household when a recipe with it is saved and stays offered even when no recipe uses it. Labels which differ only in letter case are the same one, the first spelling is used, and a label repeated in one recipe is kept once. `GET /api/households/{householdId}/recipe-labels` returns them sorted by name in Czech order; without access it returns `404`. The labels of a recipe, sorted by name, are returned with its detail and with its card in the list.
   - `PUT /api/households/{householdId}/recipes/{recipeId}/rating`: a member with access rates a recipe with 1 to 5 whole stars and gets the average, the number of ratings and their own stars; other values are refused with `400`, and it returns the `404` above. Each account has one rating per recipe, rating again replaces it. Ratings of removed members still count. The detail of a recipe shows the same three values; the average is rounded to one decimal place and missing when nobody has rated the recipe. The cards of the list show the average and the number of ratings the same way, without the member's own stars. `GET /api/ingredient-units` returns the configured units in their order to any signed-in user. `editable` of a recipe says whether the signed-in member may change it.
+  - `GET` and `POST /api/households/{householdId}/meal-plans`, `GET`, `PUT` and `DELETE` on a plan: every member with access views and creates plans, only the author and administrators change and delete them (`403`). A plan needs a name and 1 to 50 recipes of the household. `editable` says whether the signed-in member may change it.
+  - `GET` and `POST /api/households/{householdId}/shopping-lists`, `POST .../shopping-lists/from-recipes` and `.../from-meal-plans`, `GET`, `PUT` and `DELETE` on a list and `PUT .../items/{itemId}/checked`: every member with access does all of it. Items typed by hand follow the rules of recipe ingredients. An edit sends the `version` it was made from, and one which changes nothing keeps the version and who last updated the list.
+  - For plans and lists: a household without access, and a plan, list or item which the household does not have, give `404`. A recipe or plan in a request which the household does not have, a plan without recipes and a list over the limits give `400` with the field. An item `id` which is not in the list or is repeated gives `400`. An outdated `version` and the later of two simultaneous changes give `409` `CONCURRENT_CHANGE`. Both show the current name of a member, the same way as recipes.
 - The sign-in is a signed token in the `DOMA_AUTH` cookie, valid for 7 days. Without it every other endpoint returns `401`.
 - When two people change the same member at the same moment, the later change is refused with `409` `CONCURRENT_CHANGE` and nothing from it is saved.
 - Invalid field values return `400` with the list of wrong fields.
 - Every POST, PUT and DELETE must send the value of the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header, otherwise it returns `403`.
-- The database is connected through Flyway (the `app_user` table with the accounts, `household`, `member` and the recipe tables).
+- The database is connected through Flyway (the `app_user` table with the accounts, `household`, `member` and the tables of recipes, meal plans and shopping lists).

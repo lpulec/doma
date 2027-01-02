@@ -6,5 +6,6 @@ export interface NavItem {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { path: '/stravovani', label: 'Stravování', icon: 'restaurant' },
+  { path: '/nakupni-seznamy', label: 'Nákupní seznamy', icon: 'shopping_cart' },
   { path: '/domacnost', label: 'Domácnost', icon: 'groups' },
 ];

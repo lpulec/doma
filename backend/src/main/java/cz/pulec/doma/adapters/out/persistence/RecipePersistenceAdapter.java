@@ -2,6 +2,7 @@ package cz.pulec.doma.adapters.out.persistence;
 
 import cz.pulec.doma.adapters.out.persistence.mapper.RecipeMapper;
 import cz.pulec.doma.application.ports.out.RecipePort;
+import cz.pulec.doma.domain.model.Ingredient;
 import cz.pulec.doma.domain.model.ConcurrentChangeException;
 import cz.pulec.doma.domain.model.Difficulty;
 import cz.pulec.doma.domain.model.Rating;
@@ -10,7 +11,9 @@ import cz.pulec.doma.domain.model.RecipeDetails;
 import cz.pulec.doma.domain.model.RecipeOrder;
 import cz.pulec.doma.domain.model.RecipePage;
 import cz.pulec.doma.domain.model.RecipeSummary;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -72,6 +75,20 @@ public class RecipePersistenceAdapter implements RecipePort {
 	@Override
 	public void renameAuthor(@NonNull UUID householdId, @NonNull UUID authorId, @NonNull String authorName) {
 		repository.renameAuthor(householdId, authorId, authorName);
+	}
+
+	@Override
+	public Map<UUID, String> findNames(@NonNull UUID householdId, @NonNull Collection<UUID> recipeIds) {
+		// Turns the found rows into a lookup of the name by the ID of the recipe.
+		return repository.findNames(householdId, recipeIds).stream()
+				.collect(Collectors.toMap(RecipeName::id, RecipeName::name));
+	}
+
+	@Override
+	public Map<UUID, List<Ingredient>> findIngredients(@NonNull UUID householdId, @NonNull Collection<UUID> recipeIds) {
+		// Turns the found recipes into a lookup of their ingredients by the ID of the recipe.
+		return repository.findByHouseholdIdAndIdIn(householdId, recipeIds).stream()
+				.collect(Collectors.toMap(RecipeEntity::getId, recipe -> mapper.toIngredients(recipe.getIngredients())));
 	}
 
 	@Override

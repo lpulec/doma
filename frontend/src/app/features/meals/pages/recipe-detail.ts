@@ -6,11 +6,11 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { isCommonError, problemText } from '../../../core/http/problem';
+import { formatAmount } from '../../../shared/ingredients/amount';
 import { ConfirmData, ConfirmDialog } from '../../../shared/ui/confirm-dialog';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { Skeleton } from '../../../shared/ui/skeleton';
-import { formatAmount } from '../data/amount';
 import { portionCount } from '../data/plural';
 import { RecipeApi } from '../data/recipe-api';
 import { DifficultyMark } from '../ui/difficulty-mark';
@@ -278,7 +278,7 @@ export class RecipeDetail {
     const { id, name } = this.recipe.value();
     const data: ConfirmData = {
       title: `Smazat recept ${name}?`,
-      text: 'Smaže se natrvalo i se všemi hodnoceními. Nejde to vrátit zpět.',
+      text: 'Smaže se natrvalo i se všemi hodnoceními a zmizí i ze stravovacích plánů. Nejde to vrátit zpět.',
       action: 'Smazat',
     };
     const dialog = this.dialog.open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data });

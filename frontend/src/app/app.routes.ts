@@ -54,6 +54,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/meals/meals.routes').then((m) => m.MEALS_ROUTES),
       },
       {
+        path: 'nakupni-seznamy',
+        loadChildren: () =>
+          import('./features/shopping/shopping.routes').then((m) => m.SHOPPING_ROUTES),
+      },
+      {
         path: 'domacnost',
         loadChildren: () =>
           import('./features/household/household.routes').then((m) => m.HOUSEHOLD_ROUTES),

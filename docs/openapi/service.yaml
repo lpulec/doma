@@ -24,6 +24,10 @@ tags:
     description: Households and their members
   - name: Recipe
     description: Recipes of a household, their ratings, labels and ingredient units
+  - name: MealPlan
+    description: Meal plans of a household, simple named groups of recipes
+  - name: ShoppingList
+    description: Shopping lists of a household
 security:
   - authCookie: []
 paths:
@@ -386,6 +390,7 @@ paths:
       summary: Delete a recipe
       description: |
         Only the member who added the recipe and administrators. Permanent, including the ratings.
+        The recipe also disappears from the meal plans, shopping lists do not change.
       responses:
         '204':
           description: The recipe is deleted.
@@ -448,6 +453,323 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /households/{householdId}/meal-plans:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+    get:
+      tags: [MealPlan]
+      operationId: listMealPlans
+      summary: Meal plans of a household
+      responses:
+        '200':
+          description: The meal plans.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlans'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [MealPlan]
+      operationId: createMealPlan
+      summary: Create a meal plan
+      description: |
+        Any member with access. The signed-in user is stored as the one who created it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealPlanRequest'
+      responses:
+        '201':
+          description: The meal plan is created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/meal-plans/{mealPlanId}:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+      - $ref: '#/components/parameters/MealPlanId'
+    get:
+      tags: [MealPlan]
+      operationId: getMealPlan
+      summary: A meal plan with its recipes
+      responses:
+        '200':
+          description: The meal plan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [MealPlan]
+      operationId: updateMealPlan
+      summary: Replace meal plan details
+      description: |
+        Only the member who created the meal plan and administrators. Who created it does not change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MealPlanRequest'
+      responses:
+        '200':
+          description: The updated meal plan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealPlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [MealPlan]
+      operationId: deleteMealPlan
+      summary: Delete a meal plan
+      description: |
+        Only the member who created the meal plan and administrators. Permanent. Recipes and shopping lists stay.
+      responses:
+        '204':
+          description: The meal plan is deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /households/{householdId}/shopping-lists:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+    get:
+      tags: [ShoppingList]
+      operationId: listShoppingLists
+      summary: Shopping lists of a household
+      responses:
+        '200':
+          description: The shopping lists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingLists'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [ShoppingList]
+      operationId: createShoppingList
+      summary: Create a shopping list from typed items
+      description: |
+        Any member with access. The items are stored as sent, they are not added up.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShoppingListRequest'
+      responses:
+        '201':
+          description: The shopping list is created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/shopping-lists/from-recipes:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+    post:
+      tags: [ShoppingList]
+      operationId: createShoppingListFromRecipes
+      summary: Create a shopping list from recipes
+      description: |
+        Any member with access. The items are added up from the ingredients of the recipes, in the amounts written
+        in them.
+        Later changes of the recipes do not change the list.
+        Returns 400 with the field `recipeIds` when the list would exceed the limits of items or amounts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShoppingListFromRecipesRequest'
+      responses:
+        '201':
+          description: The shopping list is created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/shopping-lists/from-meal-plans:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+    post:
+      tags: [ShoppingList]
+      operationId: createShoppingListFromMealPlans
+      summary: Create a shopping list from meal plans
+      description: |
+        Any member with access. The ingredients of all recipes of the meal plans are added up as in `from-recipes`.
+        A recipe which is in two of the meal plans counts twice. Later changes of the meal plans do not change the list.
+        Returns 400 with the field `mealPlanIds` when the list would exceed the limits of items or amounts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShoppingListFromMealPlansRequest'
+      responses:
+        '201':
+          description: The shopping list is created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/shopping-lists/{shoppingListId}:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+      - $ref: '#/components/parameters/ShoppingListId'
+    get:
+      tags: [ShoppingList]
+      operationId: getShoppingList
+      summary: A shopping list with its items
+      responses:
+        '200':
+          description: The shopping list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [ShoppingList]
+      operationId: updateShoppingList
+      summary: Replace the name and items of a shopping list
+      description: |
+        Any member with access, no matter who created the list. An outdated `version` is refused with 409
+        `CONCURRENT_CHANGE`, before the items are validated against the list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateShoppingListRequest'
+      responses:
+        '200':
+          description: The updated shopping list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [ShoppingList]
+      operationId: deleteShoppingList
+      summary: Delete a shopping list
+      description: |
+        Any member with access, no matter who created the list. Permanent.
+      responses:
+        '204':
+          description: The shopping list is deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /households/{householdId}/shopping-lists/{shoppingListId}/items/{itemId}/checked:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+      - $ref: '#/components/parameters/ShoppingListId'
+      - $ref: '#/components/parameters/ShoppingListItemId'
+    put:
+      tags: [ShoppingList]
+      operationId: checkShoppingListItem
+      summary: Check off an item or undo it
+      description: |
+        Any member with access, several members may check off items of one list at the same time.
+        When they change the same item, the last request wins.
+        Changes neither the `version` of the list nor who last updated it.
+        Returns 404 also when the item has been removed from the list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckItemRequest'
+      responses:
+        '204':
+          description: The state is saved.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /ingredient-units:
     get:
       tags: [Recipe]
@@ -492,6 +814,27 @@ components:
         format: uuid
     RecipeId:
       name: recipeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MealPlanId:
+      name: mealPlanId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ShoppingListId:
+      name: shoppingListId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ShoppingListItemId:
+      name: itemId
       in: path
       required: true
       schema:
@@ -552,7 +895,8 @@ components:
     Conflict:
       description: |
         A business rule is broken (codes `EMAIL_ALREADY_USED`, `LAST_ADMIN`, `ALREADY_IN_HOUSEHOLD`), or
-        someone else has changed the same member or recipe at the same moment (code `CONCURRENT_CHANGE`).
+        someone else has changed the same member, recipe, meal plan or shopping list at the same moment or, for
+        a shopping list, since the sent `version` was read (code `CONCURRENT_CHANGE`).
       content:
         application/problem+json:
           schema:
@@ -880,6 +1224,245 @@ components:
           description: In the order in which they are offered.
           items:
             type: string
+    MealPlans:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/MealPlan'
+    MealPlan:
+      type: object
+      required: [id, name, recipes, authorName, createdAt, editable]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        recipes:
+          type: array
+          description: In the order in which they were entered. Empty when all of them have been deleted.
+          items:
+            $ref: '#/components/schemas/MealPlanRecipe'
+        authorName:
+          type: string
+          description: Name of the member who created the meal plan. Kept after they lose access.
+        createdAt:
+          type: string
+          format: date-time
+        editable:
+          type: boolean
+          description: Whether the signed-in user may edit and delete the meal plan.
+    MealPlanRecipe:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Current name of the recipe.
+    MealPlanRequest:
+      type: object
+      required: [name, recipeIds]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed before validation.
+        recipeIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: |
+            The order is kept. A repeated recipe is kept once.
+            One that does not exist or belongs to another household is refused with 400.
+          items:
+            type: string
+            format: uuid
+    ShoppingLists:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/ShoppingListSummary'
+    ShoppingListSummary:
+      type: object
+      required: [id, name, authorName, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        authorName:
+          type: string
+          description: Name of the member who created the list. Kept after they lose access.
+        createdAt:
+          type: string
+          format: date-time
+        updatedByName:
+          type: string
+          description: |
+            Name of the member who last changed the name or the items. Kept after they lose access.
+            Missing until the first change. Checking off an item is not a change.
+    ShoppingList:
+      type: object
+      required: [id, name, authorName, createdAt, items, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        authorName:
+          type: string
+          description: Name of the member who created the list. Kept after they lose access.
+        createdAt:
+          type: string
+          format: date-time
+        updatedByName:
+          type: string
+          description: |
+            Name of the member who last changed the name or the items. Kept after they lose access.
+            Missing until the first change. Checking off an item is not a change.
+        items:
+          type: array
+          description: In the order in which they were entered or added up.
+          items:
+            $ref: '#/components/schemas/ShoppingListItem'
+        version:
+          type: integer
+          format: int64
+          description: Changes with the name and the items, not with checking off. Sent back when editing the list.
+    ShoppingListItem:
+      type: object
+      required: [id, name, checked]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        amount:
+          type: number
+          description: At most 2 decimal places.
+        unit:
+          type: string
+          description: Only together with an amount.
+        checked:
+          type: boolean
+          description: Whether the item is already placed in the basket.
+    CreateShoppingListRequest:
+      type: object
+      required: [name, items]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed before validation.
+        items:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/Ingredient'
+    ShoppingListFromRecipesRequest:
+      type: object
+      required: [name, recipeIds]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed before validation.
+        recipeIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: |
+            A repeated recipe counts once.
+            One that does not exist or belongs to another household is refused with 400.
+          items:
+            type: string
+            format: uuid
+    ShoppingListFromMealPlansRequest:
+      type: object
+      required: [name, mealPlanIds]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed before validation.
+        mealPlanIds:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: |
+            A repeated meal plan counts once. One without recipes is refused with 400.
+            One that does not exist or belongs to another household is refused with 400.
+          items:
+            type: string
+            format: uuid
+    UpdateShoppingListRequest:
+      type: object
+      required: [name, version, items]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed before validation.
+        version:
+          type: integer
+          format: int64
+          description: The `version` of the list which was edited.
+        items:
+          type: array
+          maxItems: 500
+          description: Replaces all items, the order is kept. An item left out is removed.
+          items:
+            $ref: '#/components/schemas/ShoppingListItemRequest'
+    ShoppingListItemRequest:
+      type: object
+      required: [name]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: |
+            An existing item of the list, which stays checked off if it was. Missing for a new item, which is not
+            checked.
+            An item that is not in the list or is repeated is refused with 400.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed before validation.
+        amount:
+          type: number
+          minimum: 0.01
+          maximum: 999999.99
+          description: At most 2 decimal places.
+        unit:
+          type: string
+          description: One of the units from `GET /ingredient-units`. Only together with an amount.
+    CheckItemRequest:
+      type: object
+      required: [checked]
+      properties:
+        checked:
+          type: boolean
     ProblemCode:
       type: string
       enum:
