@@ -2,9 +2,9 @@
 
 ## Done
 - Application skeleton (branch `skeleton`): Docker Compose with PostgreSQL 19, backend (Spring Boot 4.2, hexagonal structure, Flyway, `GET /api/health`), frontend (Angular 22, Material 3, Tailwind 4, app shell with the Vaření navigation), BE/FE/E2E tests.
+- Meal plans and shopping lists (branch `shopping-list`): API contract, FE and BE, both reviewed by the user. "How to verify" in `intent.md` has not been gone through against the real BE.
 
 ## In progress
-- Meal plans and shopping lists (branch `shopping-list`): `intent.md` is confirmed, the API contract is done, `plan-fe.md` is implemented against mocks and waits for the user's review. The BE is implemented: every rule of `plan-be.md` and the technical tests of `plan-be-technical-decisions.md`, `./mvnw verify` passes. Nothing of the BE is committed. Remaining: review, and "How to verify" in `intent.md` against the real BE.
 - The BE has no endpoint for signing out (`POST` logout of the contract) and none for the sign-in with e-mail and password.
 - The backend workflow redeploys the service on Render after publishing the image (branch `recipe`). It needs the repository secret `RENDER_DEPLOY_HOOK` and has not run yet. The new frontend workflow does the same for the frontend with `RENDER_DEPLOY_HOOK_FRONTEND`, it has not run yet either.
 - Sign-in page: explanatory texts added (branch `recipe`). Sign-in with Facebook is planned for the future, so the texts do not name Google as the only option.
