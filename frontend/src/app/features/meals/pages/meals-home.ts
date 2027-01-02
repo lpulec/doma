@@ -60,5 +60,8 @@ import { PageActionSlot } from '../../../core/layout/page-action';
 export class MealsHome {
   /** Set by the page in the current tab. */
   protected readonly pageAction = inject(PageActionSlot);
-  protected readonly sections = [{ path: 'recepty', label: 'Recepty', icon: 'menu_book' }] as const;
+  protected readonly sections = [
+    { path: 'recepty', label: 'Recepty', icon: 'menu_book' },
+    { path: 'plany', label: 'Stravovací plány', icon: 'event_note' },
+  ] as const;
 }

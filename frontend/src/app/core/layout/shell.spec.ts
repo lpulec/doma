@@ -35,7 +35,7 @@ describe('Shell', () => {
 
   it('renders the main navigation', async () => {
     const labels = mainLinks(await start()).map((link) => link.lastElementChild?.textContent);
-    expect(labels).toEqual(['Stravování', 'Domácnost']);
+    expect(labels).toEqual(['Stravování', 'Nákupní seznamy', 'Domácnost']);
   });
 
   it('opens recipes in Stravování on /', async () => {

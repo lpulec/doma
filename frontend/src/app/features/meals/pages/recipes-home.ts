@@ -19,6 +19,8 @@ import { PageActionSlot } from '../../../core/layout/page-action';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { Skeleton } from '../../../shared/ui/skeleton';
+import { CreateShoppingList } from '../data/create-shopping-list';
+import { shoppingListCreator } from '../data/open-shopping-list-dialog';
 import { RecipeApi } from '../data/recipe-api';
 import {
   fromQuery,
@@ -29,8 +31,10 @@ import {
   sortOption,
   toQuery,
 } from '../data/recipe-list-params';
+import { RecipeSelection } from '../data/recipe-selection';
 import { czechPaginator } from '../ui/czech-paginator';
 import { RecipeCard } from '../ui/recipe-card';
+import { SelectionBar } from '../ui/selection-bar';
 
 @Component({
   selector: 'doma-recipes-home',
@@ -43,6 +47,7 @@ import { RecipeCard } from '../ui/recipe-card';
     MatPaginator,
     MatSelect,
     RecipeCard,
+    SelectionBar,
     Skeleton,
   ],
   providers: [{ provide: MatPaginatorIntl, useFactory: czechPaginator }],
@@ -82,7 +87,14 @@ import { RecipeCard } from '../ui/recipe-card';
       @if (items(); as items) {
         <ul class="cards">
           @for (recipe of items; track recipe.id) {
-            <li><doma-recipe-card [recipe]="recipe" /></li>
+            <li>
+              <doma-recipe-card
+                [recipe]="recipe"
+                [selected]="selection.has(recipe.id)"
+                [disabled]="selection.isFull()"
+                (toggled)="selection.toggle(recipe)"
+              />
+            </li>
           }
         </ul>
       } @else if (page.error()) {
@@ -107,6 +119,14 @@ import { RecipeCard } from '../ui/recipe-card';
           (page)="turnTo($event.pageIndex, $event.pageSize)"
         />
       }
+    }
+    @if (selection.count() > 0) {
+      <doma-selection-bar
+        [count]="selection.count()"
+        [limit]="selection.isFull() ? limit : undefined"
+        (cleared)="selection.clear()"
+        (create)="createList()"
+      />
     }
   `,
   styles: `
@@ -140,6 +160,11 @@ export class RecipesHome {
   readonly razeni = input<string>();
   readonly smer = input<string>();
 
+  private readonly lists = inject(CreateShoppingList);
+  private readonly openListDialog = shoppingListCreator();
+
+  protected readonly selection = inject(RecipeSelection);
+  protected readonly limit = `Najednou jde vybrat nejvýše ${this.selection.max} receptů`;
   protected readonly sortOptions = SORT_OPTIONS;
   protected readonly pageSizes = PAGE_SIZES;
   protected readonly params = computed(() =>
@@ -207,6 +232,16 @@ export class RecipesHome {
 
   protected turnTo(page: number, size: number): void {
     void this.show({ page: size === this.params().size ? page : 0, size });
+  }
+
+  protected createList(): Promise<void> {
+    return this.openListDialog({
+      selection: this.selection,
+      field: 'recipeIds',
+      create: (name, recipeIds) => this.lists.fromRecipes({ name, recipeIds }),
+      removedText: (name) => `Recept ${name} mezitím někdo smazal, odebrali jsme ho z výběru.`,
+      reload: () => this.page.reload(),
+    });
   }
 
   private add(): Promise<boolean> {

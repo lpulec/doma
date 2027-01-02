@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { IngredientUnitsApi } from '../../../core/api/ingredient-units';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { Skeleton } from '../../../shared/ui/skeleton';
 import { RecipeApi, RecipeRequest } from '../data/recipe-api';
@@ -48,7 +49,7 @@ export class RecipeEdit {
   readonly recipeId = input<string>();
 
   protected readonly recipe = this.api.recipe(this.recipeId);
-  protected readonly units = this.api.units();
+  protected readonly units = inject(IngredientUnitsApi).units();
   private readonly labels = this.api.labels();
   protected readonly allowedUnits = computed(() =>
     this.units.hasValue() ? this.units.value().units : [],

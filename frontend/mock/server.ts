@@ -11,6 +11,8 @@ import {
   type Household,
   type Member,
 } from './data.ts';
+import { createMealPlanBooks, type MealPlanBooks } from './meal-plans-data.ts';
+import { handleMealPlans } from './meal-plans.ts';
 import { handleRecipes, INGREDIENT_UNITS } from './recipes.ts';
 import { createRecipeBooks, type RecipeBooks } from './recipes-data.ts';
 import {
@@ -23,6 +25,8 @@ import {
   type Body,
   type Reply,
 } from './reply.ts';
+import { createShoppingListBooks, type ShoppingListBooks } from './shopping-lists-data.ts';
+import { handleShoppingLists } from './shopping-lists.ts';
 
 type Schemas = components['schemas'];
 type MemberRequest = Schemas['MemberRequest'];
@@ -32,6 +36,8 @@ interface Session {
   readonly email: string;
   readonly households: Household[];
   readonly recipes: RecipeBooks;
+  readonly mealPlans: MealPlanBooks;
+  readonly shoppingLists: ShoppingListBooks;
 }
 
 const PORT = Number(process.env['MOCK_PORT'] ?? 8081);
@@ -69,6 +75,8 @@ function signIn(email: string): Record<string, string> {
     email,
     households: createHouseholds(),
     recipes: createRecipeBooks(),
+    mealPlans: createMealPlanBooks(),
+    shoppingLists: createShoppingListBooks(),
   });
   return { 'Set-Cookie': `${AUTH_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax` };
 }
@@ -271,6 +279,16 @@ function handleHousehold(
       query,
       body,
     });
+  }
+  if (members === 'meal-plans' || members === 'shopping-lists') {
+    const user = { household, membership, email: session.email };
+    const recipes = session.recipes[household.id] ?? { recipes: [], labels: [] };
+    const resource = path.split('/').slice(3);
+    if (members === 'meal-plans') {
+      return handleMealPlans(session.mealPlans, recipes, user, method, resource, body);
+    }
+    const sources = { recipes, plans: session.mealPlans[household.id] ?? [] };
+    return handleShoppingLists(session.shoppingLists, sources, user, method, resource, body);
   }
   const allowed = memberId === undefined ? ['POST'] : ['PUT', 'DELETE'];
   if (members !== 'members' || rest.length > 0 || !allowed.includes(method)) {

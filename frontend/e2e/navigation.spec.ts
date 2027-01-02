@@ -32,6 +32,11 @@ for (const size of [PHONE, TABLET, DESKTOP]) {
     }
     expect(target.width).toBeGreaterThanOrEqual(44);
     expect(target.height).toBeGreaterThanOrEqual(44);
+    await expect(navigation.getByRole('link')).toHaveText([
+      /Stravování$/,
+      /Nákupní seznamy$/,
+      /Domácnost$/,
+    ]);
 
     // Nothing may overflow sideways.
     const overflow = await page.evaluate(

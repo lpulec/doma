@@ -1,6 +1,6 @@
 # Doma: specification (current state)
 
-The FE supports sign-in, invitations, creating a household and managing members. **The BE has only the Google sign-in, creating and reading a household, managing members, answering an invitation and the first part of recipes (adding, listing, viewing, editing and deleting) so far**, so the FE works only against the mock server (`npm run start:mock`). Against the real BE it shows that the application cannot be loaded.
+The FE supports sign-in, invitations, creating a household, managing members, recipes, meal plans and shopping lists. **The BE has only the Google sign-in, creating and reading a household, managing members, answering an invitation and the first part of recipes (adding, listing, viewing, editing and deleting) so far, and nothing of meal plans and shopping lists**, so the FE works only against the mock server (`npm run start:mock`). Against the real BE it shows that the application cannot be loaded.
 
 ## Sign-in
 - The `/prihlaseni` page offers only the methods enabled by the server: e-mail with a password (test user) and a Google account.
@@ -12,12 +12,12 @@ The FE supports sign-in, invitations, creating a household and managing members.
   - otherwise to `/zalozeni-domacnosti`, where they fill in the household name and their own name and become the administrator.
 
 ## Navigation and appearance
-- The main navigation has the items **Stravování** (default) and **Domácnost**. Up to 767 px it is a floating bar at the bottom, from 768 px a narrow rail on the left, from 1200 px a side panel with labels.
+- The main navigation has the items **Stravování** (default), **Nákupní seznamy** and **Domácnost**. Up to 767 px it is a floating bar at the bottom, from 768 px a narrow rail on the left, from 1200 px a side panel with labels.
 - The main action of a page is a button next to the bar on mobile, otherwise a button next to the heading.
 - Modrotisk palette, Figtree font, light and dark mode according to the system, Czech language.
 
 ## Meals (Stravování)
-- `/stravovani` has the tab **Recepty** (`/stravovani/recepty`) with the recipes of the household. The BE can only add, list, view, edit and delete them so far (see below), the rest works only against the mock server.
+- `/stravovani` has the tabs **Recepty** (`/stravovani/recepty`) with the recipes of the household and **Stravovací plány** (`/stravovani/plany`). The BE can only add, list, view, edit and delete them so far (see below), the rest works only against the mock server.
 - **List:** cards with the name, average rating and number of ratings, difficulty, number of portions and the first two labels. An unrated recipe has an empty star. Without recipes there is an empty state.
   - Sorting by „Datum přidání“ (default, newest first), „Název“ or „Hodnocení“, in both directions. Unrated recipes are always last when sorting by rating.
   - 12, 24 or 48 recipes per page. Page, page size and sorting are in the address, so a reload and a return from a recipe keep them.
@@ -26,7 +26,27 @@ The FE supports sign-in, invitations, creating a household and managing members.
 - **Adding and editing** (`/stravovani/recepty/novy`, `/stravovani/recepty/{recipeId}/upravit`): required are the name, number of portions (1 to 100), difficulty („Snadný“, „Střední“, „Náročný“) and at least one ingredient. Optional are labels, preparation steps and notes.
   - An ingredient has a name and optionally an amount and a unit from a fixed list. A unit needs an amount.
   - Labels are free text. Those already used in the household are offered while typing, letter case does not matter.
-- The author and an administrator may edit and delete a recipe (with a confirmation). Deleting is permanent and includes the ratings.
+- The author and an administrator may edit and delete a recipe (with a confirmation). Deleting is permanent, includes the ratings and removes the recipe from the meal plans.
+- **Selection for a shopping list:** each card has a check box. With the first chosen recipe a bar appears with „Vybráno: N“, „Zrušit výběr“ and „Vytvořit nákupní seznam“. The selection (at most 50 recipes) survives paging, sorting, opening a recipe and switching tabs, but not a reload.
+
+### Meal plans (Stravovací plány)
+Only against the mock server so far.
+- A plan is a named group of recipes, without days. Every member with access views and creates plans, the author and administrators edit and delete them (deleting with a confirmation).
+- The tab shows cards from the newest: name, author, date and the first 5 recipes, the rest after „Zobrazit všechny recepty (N)“. A plan has no detail page.
+- Creating and editing (`/stravovani/plany/novy`, `/stravovani/plany/{mealPlanId}/upravit`): a name and 1 to 50 recipes, chosen from all recipes of the household by name, without search.
+- Up to 10 plans can be chosen for a shopping list. A plan without recipes (all were deleted) cannot be chosen.
+
+### Creating a shopping list from recipes or plans
+- The dialog „Nový nákupní seznam“ offers a name: that of the single chosen recipe or plan, otherwise „Nákup 2. ledna“ with today's date. Afterwards the overview of the lists opens with the new list at the top.
+- Ingredients with the same name (regardless of letter case and surrounding spaces) are added up in the same unit, g with kg and ml with l. An ingredient without an amount is listed once, separately. A recipe in two chosen plans counts twice.
+
+## Shopping lists (Nákupní seznamy)
+Only against the mock server so far. The list is a snapshot, later changes of recipes and plans do not affect it. Every member with access views, edits and deletes every list.
+- **Overview** (`/nakupni-seznamy`), from the newest: day and month, name, author and „Poslední úprava: …“ once someone has changed it. From 1024 px the chosen list is shown next to the overview, below it on its own screen.
+- **By hand** („Vytvořit seznam“, `/nakupni-seznamy/novy`): a name and at least one item, without recipes and plans.
+- **Detail** (`/nakupni-seznamy/{shoppingListId}`): amounts, names and check boxes. Checked items move to „V košíku“ at the bottom and return to their place when unchecked. A check is saved at once and does not change who last updated the list.
+- **Editing in place:** tapping an item or the name of the list turns it into fields, „Přidat položku“ adds one. Nothing is saved until „Uložit změny“, leaving earlier asks first. If someone else has saved the list in the meantime, saving is refused and „Načíst aktuální seznam“ loads theirs, dropping the typed changes.
+- Changes by other members show after the list is opened or loaded again, there are no live updates and no offline mode.
 
 ## Household (Domácnost)
 - `/domacnost` shows the name, the count and the list of members: type (adult, child), role of an adult (administrator, member) and access state (invitation pending, invitation declined, no access).

@@ -4,6 +4,18 @@ type Schemas = components['schemas'];
 export type Member = Schemas['Member'];
 export type Household = Schemas['Household'];
 
+/** The signed-in member of the household whose data are requested. */
+export interface User {
+  readonly household: Household;
+  readonly membership: Member;
+  readonly email: string;
+}
+
+/** The name of a member follows a rename, and stays after they have left. */
+export const currentName = (household: Household, email: string, last: string): string =>
+  household.members.find((member) => member.email === email && member.access === 'ACCEPTED')
+    ?.name ?? last;
+
 export const PASSWORD = 'doma';
 
 /** Signed in by the mocked Google account. */

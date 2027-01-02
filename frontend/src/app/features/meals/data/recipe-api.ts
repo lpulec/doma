@@ -45,10 +45,6 @@ export class RecipeApi {
     );
   }
 
-  units(): HttpResourceRef<Schemas['IngredientUnits'] | undefined> {
-    return httpResource<Schemas['IngredientUnits']>(() => `${API_BASE_URL}/ingredient-units`);
-  }
-
   add(request: RecipeRequest): Observable<Recipe> {
     return this.http.post<Recipe>(this.url('recipes'), request);
   }

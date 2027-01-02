@@ -1,7 +1,7 @@
 // The recipe part of the mock API. Permissions and rules follow docs/changes/recipe/plan-be.md.
 import { randomUUID } from 'node:crypto';
 import type { components } from '../src/app/core/api/schema.ts';
-import type { Household, Member } from './data.ts';
+import { currentName, type User } from './data.ts';
 import type { RecipeBook, RecipeBooks, StoredRecipe } from './recipes-data.ts';
 import {
   failOn,
@@ -18,12 +18,6 @@ type Schemas = components['schemas'];
 type Recipe = Schemas['Recipe'];
 type RecipeRequest = Schemas['RecipeRequest'];
 type Ingredient = Schemas['Ingredient'];
-
-interface User {
-  readonly household: Household;
-  readonly membership: Member;
-  readonly email: string;
-}
 
 interface RecipeCall {
   readonly method: string;
@@ -79,11 +73,7 @@ const isEditable = (recipe: StoredRecipe, { membership, email }: User): boolean 
 
 function toRecipe(recipe: StoredRecipe, user: User): Recipe {
   const { id, details, authorEmail, createdAt } = recipe;
-  const author = user.household.members.find(
-    (member) => member.email === authorEmail && member.access === 'ACCEPTED',
-  );
-  // The name is kept for the time when the author is no longer a member.
-  recipe.authorName = author?.name ?? recipe.authorName;
+  recipe.authorName = currentName(user.household, authorEmail, recipe.authorName);
   return {
     id,
     ...details,
@@ -140,9 +130,8 @@ function listRecipes(book: RecipeBook, query: URLSearchParams): Schemas['RecipeP
   return { items, page, size, totalItems: book.recipes.length };
 }
 
-function parseIngredient(value: unknown, index: number, errors: FieldError[]): Ingredient {
+export function parseIngredient(value: unknown, field: string, errors: FieldError[]): Ingredient {
   const source = (typeof value === 'object' && value !== null ? value : {}) as Body;
-  const field = `ingredients[${index}]`;
   const name = text(source['name']);
   const unit = text(source['unit']);
   const amount = source['amount'] ?? undefined;
@@ -197,7 +186,9 @@ function parseRecipe(body: Body): RecipeRequest {
   if (rows.length === 0 || rows.length > 100) {
     errors.push({ field: 'ingredients', code: rows.length === 0 ? 'REQUIRED' : 'INVALID' });
   }
-  const ingredients = rows.map((row, index) => parseIngredient(row, index, errors));
+  const ingredients = rows.map((row, index) =>
+    parseIngredient(row, `ingredients[${index}]`, errors),
+  );
   for (const [field, value] of Object.entries({ instructions, notes })) {
     if (value.length > MAX_TEXT) {
       errors.push({ field, code: 'TOO_LONG' });

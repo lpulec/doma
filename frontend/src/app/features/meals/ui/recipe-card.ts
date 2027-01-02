@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { RouterLink } from '@angular/router';
 import { portionCount } from '../data/plural';
 import { RecipeSummary } from '../data/recipe-api';
@@ -10,7 +11,7 @@ const SHOWN_LABELS = 2;
 /** The link in the name covers the whole card. */
 @Component({
   selector: 'doma-recipe-card',
-  imports: [DifficultyMark, RatingSummary, RouterLink],
+  imports: [DifficultyMark, MatCheckbox, RatingSummary, RouterLink],
   template: `
     <doma-rating-summary [rating]="recipe().rating" />
     <div class="text">
@@ -38,7 +39,14 @@ const SHOWN_LABELS = 2;
         </p>
       }
     </div>
+    <mat-checkbox
+      [checked]="selected()"
+      [disabled]="disabled() && !selected()"
+      [aria-label]="'Vybrat recept ' + recipe().name"
+      (change)="toggled.emit()"
+    />
   `,
+  host: { '[class.selected]': 'selected()' },
   styles: `
     :host {
       position: relative;
@@ -46,13 +54,21 @@ const SHOWN_LABELS = 2;
       align-items: center;
       gap: 16px;
       min-height: 102px;
-      padding: 12px 16px 12px 12px;
+      padding: 12px 8px 12px 12px;
       border: 1px solid var(--mat-sys-outline-variant);
       border-radius: var(--doma-shape-card);
       background: var(--mat-sys-surface-container-low);
     }
     :host(:hover) {
       border-color: var(--mat-sys-outline);
+    }
+    :host(.selected) {
+      border-color: var(--mat-sys-primary);
+      background: var(--mat-sys-secondary-container);
+    }
+    mat-checkbox {
+      position: relative;
+      z-index: 1;
     }
     .text {
       flex: 1;
@@ -123,6 +139,10 @@ const SHOWN_LABELS = 2;
 })
 export class RecipeCard {
   readonly recipe = input.required<RecipeSummary>();
+  readonly selected = input(false);
+  /** No more recipes can be chosen. */
+  readonly disabled = input(false);
+  readonly toggled = output();
 
   protected readonly portions = computed(() => portionCount(this.recipe().portions));
   protected readonly labels = computed(() => this.recipe().labels.slice(0, SHOWN_LABELS));

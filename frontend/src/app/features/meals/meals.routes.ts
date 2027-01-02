@@ -17,6 +17,16 @@ export const MEALS_ROUTES: Routes = [
     loadComponent: () => import('./pages/recipe-edit').then((m) => m.RecipeEdit),
   },
   {
+    path: 'plany/novy',
+    title: 'Nový stravovací plán',
+    loadComponent: () => import('./pages/meal-plan-edit').then((m) => m.MealPlanEdit),
+  },
+  {
+    path: 'plany/:mealPlanId/upravit',
+    title: 'Upravit stravovací plán',
+    loadComponent: () => import('./pages/meal-plan-edit').then((m) => m.MealPlanEdit),
+  },
+  {
     path: '',
     title: 'Stravování',
     loadComponent: () => import('./pages/meals-home').then((m) => m.MealsHome),
@@ -25,6 +35,10 @@ export const MEALS_ROUTES: Routes = [
       {
         path: 'recepty',
         loadComponent: () => import('./pages/recipes-home').then((m) => m.RecipesHome),
+      },
+      {
+        path: 'plany',
+        loadComponent: () => import('./pages/meal-plans-home').then((m) => m.MealPlansHome),
       },
     ],
   },

@@ -1,0 +1,136 @@
+<a matIconButton class="back" [routerLink]="back" aria-label="Zpět na nákupní seznamy">
+  <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+</a>
+
+@if (isLoaded()) {
+  <form [formRoot]="form">
+    <div class="sheet">
+      <button
+        matIconButton
+        type="button"
+        class="more"
+        aria-label="Další akce"
+        [matMenuTriggerFor]="menu"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
+      </button>
+      <mat-menu #menu="matMenu">
+        <button mat-menu-item type="button" (click)="openRow(nameRow)">Přejmenovat</button>
+        <button mat-menu-item type="button" (click)="remove()">Smazat seznam</button>
+      </mat-menu>
+
+      <doma-paper>
+        <header>
+          @if (openKey() === nameRow) {
+            <mat-form-field class="w-full" appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Název seznamu</mat-label>
+              <input
+                matInput
+                autocomplete="off"
+                [formField]="form.name"
+                (keydown.enter)="$event.preventDefault()"
+              />
+              <mat-error>{{ form.name().errors()[0]?.message }}</mat-error>
+            </mat-form-field>
+          } @else {
+            <h1>
+              <button type="button" aria-describedby="renameHint" (click)="openRow(nameRow)">
+                {{ form.name().value() }}
+              </button>
+            </h1>
+            <span id="renameHint" hidden>Upravit název seznamu</span>
+          }
+          <p class="progress">{{ progress() }}</p>
+          <p class="history">{{ history() }}</p>
+        </header>
+
+        @if (isEmpty()) {
+          <p class="empty">Seznam je prázdný</p>
+        }
+        <ul aria-label="Zbývá koupit">
+          @for (row of remaining(); track row.key) {
+            <li [attr.data-key]="row.key">
+              <doma-item-row
+                [field]="row.field"
+                [units]="units()"
+                [open]="openKey() === row.key"
+                [checkable]="!!row.id"
+                (opened)="openRow(row.key)"
+                (removed)="removeItem(row.key)"
+                (entered)="enter(row.key)"
+                (toggled)="check(row.id, $event)"
+              />
+            </li>
+          }
+        </ul>
+        <button type="button" class="add" (click)="addItem()">
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          <span>Přidat položku</span>
+        </button>
+
+        @if (inCart().length > 0) {
+          <h2>
+            <button
+              type="button"
+              class="cart"
+              [attr.aria-expanded]="cartOpen()"
+              (click)="cartOpen.set(!cartOpen())"
+            >
+              <span>V košíku ({{ inCart().length }})</span>
+              <span class="material-symbols-outlined" aria-hidden="true">{{
+                cartOpen() ? 'expand_less' : 'expand_more'
+              }}</span>
+            </button>
+          </h2>
+          @if (cartOpen()) {
+            <ul aria-label="V košíku">
+              @for (row of inCart(); track row.key) {
+                <li [attr.data-key]="row.key">
+                  <doma-item-row
+                    [field]="row.field"
+                    [units]="units()"
+                    [open]="openKey() === row.key"
+                    [checkable]="true"
+                    [checked]="true"
+                    (opened)="openRow(row.key)"
+                    (removed)="removeItem(row.key)"
+                    (entered)="enter(row.key)"
+                    (toggled)="check(row.id, $event)"
+                  />
+                </li>
+              }
+            </ul>
+          }
+        }
+      </doma-paper>
+    </div>
+
+    @if (isEditing()) {
+      <doma-save-bar
+        [busy]="form().submitting()"
+        [message]="formError()"
+        [conflicted]="conflicted()"
+        (discarded)="discard()"
+        (reloaded)="loadCurrent()"
+      />
+    }
+  </form>
+} @else if (isMissing()) {
+  <doma-empty-state
+    icon="shopping_cart"
+    title="Seznam už neexistuje"
+    text="Nejspíš ho někdo z domácnosti smazal."
+  />
+  <p class="text-center">
+    <a matButton="filled" [routerLink]="back">Zpět na nákupní seznamy</a>
+  </p>
+} @else if (list.error()) {
+  <doma-error-state title="Seznam se nepodařilo načíst" (retry)="list.reload()" />
+} @else {
+  <p class="sr-only" role="status">Načítám nákupní seznam</p>
+  <div class="loading">
+    @for (row of [1, 2, 3, 4, 5]; track row) {
+      <doma-skeleton class="h-11!" />
+    }
+  </div>
+}
