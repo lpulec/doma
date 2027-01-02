@@ -10,18 +10,19 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import cz.pulec.doma.application.ports.out.HouseholdPort;
+import cz.pulec.doma.application.ports.out.RecipePort;
 import cz.pulec.doma.application.ports.out.UserAccountPort;
 import cz.pulec.doma.domain.model.AccountNotFoundException;
 import cz.pulec.doma.domain.model.AdministratorRequiredException;
 import cz.pulec.doma.domain.model.AlreadyInHouseholdException;
 import cz.pulec.doma.domain.model.Household;
-import cz.pulec.doma.domain.model.HouseholdNotFoundException;
 import cz.pulec.doma.domain.model.Member;
 import cz.pulec.doma.domain.model.MemberAccess;
 import cz.pulec.doma.domain.model.MemberDetails;
 import cz.pulec.doma.domain.model.MemberRole;
 import cz.pulec.doma.domain.model.MemberType;
 import cz.pulec.doma.domain.model.Membership;
+import cz.pulec.doma.domain.model.NotFoundException;
 import cz.pulec.doma.domain.model.UserAccount;
 import java.util.List;
 import java.util.Optional;
@@ -33,9 +34,11 @@ class HouseholdServiceTest {
 
 	private final HouseholdPort householdPort = mock(HouseholdPort.class);
 	private final UserAccountPort userAccountPort = mock(UserAccountPort.class);
+	private final RecipePort recipePort = mock(RecipePort.class);
 	private final UserAccount petra = new UserAccount(UUID.randomUUID(), "petra@example.com", "google-petra");
 	private final Household household = Household.found("Novákovi", petra, "Petra");
-	private final HouseholdService service = new HouseholdService(householdPort, userAccountPort);
+	private final HouseholdService service = new HouseholdService(householdPort, userAccountPort,
+			recipePort);
 
 	@Test
 	@DisplayName("The one where Petra creates a household and it is saved with her as the founder.")
@@ -83,7 +86,7 @@ class HouseholdServiceTest {
 		given(householdPort.findById(household.id())).willReturn(Optional.of(withInvitedJana));
 
 		assertThatThrownBy(() -> service.getHousehold(janaId, household.id()))
-				.isInstanceOf(HouseholdNotFoundException.class);
+				.isInstanceOf(NotFoundException.class);
 	}
 
 	@Test
@@ -107,7 +110,7 @@ class HouseholdServiceTest {
 		var outsiderId = UUID.randomUUID();
 
 		assertThatThrownBy(() -> service.addMember(outsiderId, household.id(), adult("Tomáš", "tomas@example.com")))
-				.isInstanceOf(HouseholdNotFoundException.class);
+				.isInstanceOf(NotFoundException.class);
 
 		verify(householdPort, never()).save(any());
 	}
@@ -180,6 +183,19 @@ class HouseholdServiceTest {
 				MemberRole.MEMBER, Optional.of("tomas@example.com"), MemberAccess.ACCEPTED));
 		verify(householdPort).save(new Household(withTomas.id(), "Novákovi",
 				List.of(withTomas.members().getFirst(), updated)));
+	}
+
+	@Test
+	@DisplayName("The one where Petra renames Tomáš and his recipes get the new name.")
+	void renamedMemberIsRenamedInTheirRecipes() {
+		var tomasId = UUID.randomUUID();
+		var withTomas = householdWithMember(tomasId);
+		given(householdPort.findById(withTomas.id())).willReturn(Optional.of(withTomas));
+
+		service.updateMember(petra.id(), withTomas.id(), withTomas.members().getLast().id(),
+				adult("Tomáš Novák", "tomas@example.com"));
+
+		verify(recipePort).renameAuthor(withTomas.id(), tomasId, "Tomáš Novák");
 	}
 
 	private static MemberDetails adult(String name, String email) {

@@ -6,31 +6,34 @@ import cz.pulec.doma.application.ports.in.GetHouseholdUseCase;
 import cz.pulec.doma.application.ports.in.RemoveMemberUseCase;
 import cz.pulec.doma.application.ports.in.UpdateMemberUseCase;
 import cz.pulec.doma.application.ports.out.HouseholdPort;
+import cz.pulec.doma.application.ports.out.RecipePort;
 import cz.pulec.doma.application.ports.out.UserAccountPort;
 import cz.pulec.doma.domain.model.AccountNotFoundException;
 import cz.pulec.doma.domain.model.AlreadyInHouseholdException;
 import cz.pulec.doma.domain.model.Household;
-import cz.pulec.doma.domain.model.HouseholdNotFoundException;
 import cz.pulec.doma.domain.model.Member;
 import cz.pulec.doma.domain.model.MemberDetails;
+import cz.pulec.doma.domain.model.NotFoundException;
 import java.util.Objects;
 import java.util.UUID;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class HouseholdService
 		implements CreateHouseholdUseCase, GetHouseholdUseCase, AddMemberUseCase, UpdateMemberUseCase,
 		RemoveMemberUseCase {
 
+	@NonNull
 	private final HouseholdPort householdPort;
+	@NonNull
 	private final UserAccountPort userAccountPort;
-
-	public HouseholdService(HouseholdPort householdPort, UserAccountPort userAccountPort) {
-		this.householdPort = Objects.requireNonNull(householdPort, "householdPort");
-		this.userAccountPort = Objects.requireNonNull(userAccountPort, "userAccountPort");
-	}
+	@NonNull
+	private final RecipePort recipePort;
 
 	@Override
 	public Household createHousehold(UUID userId, String name, String founderName) {
@@ -62,7 +65,10 @@ public class HouseholdService
 	public Member updateMember(UUID userId, UUID householdId, UUID memberId, MemberDetails details) {
 		var household = administeredHousehold(userId, householdId).update(memberId, details);
 		householdPort.save(household);
-		return household.member(memberId);
+		var member = household.member(memberId);
+		// Only a member with access has an account, the others are renamed in recipes when they accept.
+		member.userId().ifPresent(authorId -> recipePort.renameAuthor(householdId, authorId, member.name()));
+		return member;
 	}
 
 	@Override
@@ -80,7 +86,7 @@ public class HouseholdService
 		Objects.requireNonNull(userId, "userId");
 		return householdPort.findById(Objects.requireNonNull(householdId, "householdId"))
 				.filter(found -> found.isAccessibleTo(userId))
-				.orElseThrow(HouseholdNotFoundException::new);
+				.orElseThrow(NotFoundException::new);
 	}
 
 }

@@ -10,10 +10,13 @@ import jakarta.servlet.http.Cookie;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
@@ -98,6 +101,29 @@ class ProtectedApiIT {
 		assertThat(response).hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
 		assertThat(response).bodyJson().isStrictlyEqualTo("""
 				{"title":"Forbidden","status":403,"code":"FORBIDDEN"}""");
+	}
+
+	@ParameterizedTest(name = "{0} {1}")
+	@CsvSource({
+			"POST, /api/households/{id}/recipes",
+			"PUT, /api/households/{id}/recipes/{id}",
+			"DELETE, /api/households/{id}/recipes/{id}",
+			"PUT, /api/households/{id}/recipes/{id}/rating"})
+	@DisplayName("The one where a signed-in user changes a recipe without the CSRF token and is refused.")
+	void recipeChangeWithoutCsrfTokenIsForbidden(HttpMethod method, String path) {
+		var account = new UserAccount(UUID.randomUUID(), UUID.randomUUID() + "@example.com",
+				UUID.randomUUID().toString());
+		userAccountPort.save(account);
+
+		// Without membership of the household the request would get 404 if it passed the CSRF check.
+		var response = mvc.method(method).uri(path.replace("{id}", UUID.randomUUID().toString()))
+				.cookie(new Cookie("DOMA_AUTH", authTokens.issue(account.id())))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{}")
+				.exchange();
+
+		assertThat(response).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(response).bodyJson().extractingPath("$.code").isEqualTo("FORBIDDEN");
 	}
 
 	private static void assertUnauthenticated(MvcTestResult response) {

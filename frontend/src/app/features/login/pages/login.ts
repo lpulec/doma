@@ -35,7 +35,8 @@ import { WindowWall } from '../ui/window-wall';
       <doma-window-wall class="lg:my-3 lg:ml-3" />
       <main class="mx-auto w-full max-w-[400px] self-center px-5 py-6">
         <doma-logo />
-        <h1 class="mt-3 mb-5">Vítejte doma</h1>
+        <h1 class="mt-3 mb-2">Vítejte doma</h1>
+        <p class="muted mb-5">Recepty a správa vaší domácnosti na jednom místě.</p>
 
         @if (chyba() === 'google') {
           <p class="error mb-4" role="alert">
@@ -94,6 +95,12 @@ import { WindowWall } from '../ui/window-wall';
             <p class="or my-4">nebo</p>
           }
           @if (hasGoogle()) {
+            @if (!hasPassword()) {
+              <p class="mb-4">
+                Vyberte si, jak se chcete přihlásit. Samostatná registrace není potřeba a Doma
+                neukládá vaše heslo.
+              </p>
+            }
             <a matButton="outlined" class="w-full" [href]="googleUrl">
               <svg class="google" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
                 <path
@@ -115,6 +122,10 @@ import { WindowWall } from '../ui/window-wall';
               </svg>
               Pokračovat přes Google
             </a>
+            <p class="muted mt-4 text-sm">
+              Máte pozvánku do domácnosti? Použijte účet se stejným e-mailem, na který pozvánka
+              přišla.
+            </p>
           }
         } @else if (methods.error()) {
           <doma-error-state title="Přihlášení se nepodařilo načíst" (retry)="methods.reload()" />
@@ -133,6 +144,9 @@ import { WindowWall } from '../ui/window-wall';
     }
     .error {
       color: var(--mat-sys-error);
+    }
+    .muted {
+      color: var(--mat-sys-on-surface-variant);
     }
     .or {
       display: flex;

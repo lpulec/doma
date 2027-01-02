@@ -14,6 +14,7 @@ const PROBLEM_TEXTS: Record<ProblemCode, string> = {
   EMAIL_ALREADY_USED: 'Tento e-mail už má jiný člen domácnosti.',
   LAST_ADMIN: 'Domácnost musí mít aspoň jednoho správce. Nejdřív nastavte správcem někoho dalšího.',
   ALREADY_IN_HOUSEHOLD: 'Už patříte do jiné domácnosti.',
+  CONCURRENT_CHANGE: 'Někdo jiný právě uložil změnu. Zkuste to znovu.',
   INTERNAL_ERROR: 'Něco se pokazilo. Zkuste to znovu.',
 };
 

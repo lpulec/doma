@@ -23,6 +23,15 @@ test('a wrong password shows an error', async ({ page }) => {
   await expect(page).toHaveURL(/\/prihlaseni$/);
 });
 
+test('without password sign-in the page explains how to sign in', async ({ page }) => {
+  await page.route('**/api/auth/methods', (route) =>
+    route.fulfill({ json: { methods: ['GOOGLE'] } }),
+  );
+  await page.goto('/prihlaseni');
+  await expect(page.getByText('Doma neukládá vaše heslo')).toBeVisible();
+  await expect(page.getByText('Máte pozvánku do domácnosti?')).toBeVisible();
+});
+
 test('a failed Google sign-in is explained', async ({ page }) => {
   await page.goto('/prihlaseni?chyba=google');
   await expect(page.getByRole('alert')).toContainText('Google');

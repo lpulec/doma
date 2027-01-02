@@ -3,29 +3,32 @@ package cz.pulec.doma.application.service;
 import cz.pulec.doma.application.ports.in.AcceptInvitationUseCase;
 import cz.pulec.doma.application.ports.in.DeclineInvitationUseCase;
 import cz.pulec.doma.application.ports.out.HouseholdPort;
+import cz.pulec.doma.application.ports.out.RecipePort;
 import cz.pulec.doma.application.ports.out.UserAccountPort;
 import cz.pulec.doma.domain.model.AccountNotFoundException;
 import cz.pulec.doma.domain.model.AlreadyInHouseholdException;
 import cz.pulec.doma.domain.model.Household;
-import cz.pulec.doma.domain.model.InvitationNotFoundException;
 import cz.pulec.doma.domain.model.Membership;
+import cz.pulec.doma.domain.model.NotFoundException;
 import cz.pulec.doma.domain.model.UserAccount;
 import java.util.Objects;
 import java.util.UUID;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class InvitationService implements AcceptInvitationUseCase, DeclineInvitationUseCase {
 
+	@NonNull
 	private final HouseholdPort householdPort;
+	@NonNull
 	private final UserAccountPort userAccountPort;
-
-	public InvitationService(HouseholdPort householdPort, UserAccountPort userAccountPort) {
-		this.householdPort = Objects.requireNonNull(householdPort, "householdPort");
-		this.userAccountPort = Objects.requireNonNull(userAccountPort, "userAccountPort");
-	}
+	@NonNull
+	private final RecipePort recipePort;
 
 	@Override
 	public Membership acceptInvitation(UUID userId, UUID invitationId) {
@@ -34,7 +37,10 @@ public class InvitationService implements AcceptInvitationUseCase, DeclineInvita
 		}
 		var household = householdOf(invitationId).acceptInvitation(invitationId, accountOf(userId));
 		householdPort.save(household);
-		return household.membershipOf(userId);
+		var membership = household.membershipOf(userId);
+		// The member may have been renamed while without access.
+		recipePort.renameAuthor(membership.householdId(), userId, membership.member().name());
+		return membership;
 	}
 
 	@Override
@@ -44,7 +50,7 @@ public class InvitationService implements AcceptInvitationUseCase, DeclineInvita
 
 	private Household householdOf(UUID invitationId) {
 		return householdPort.findByInvitation(Objects.requireNonNull(invitationId, "invitationId"))
-				.orElseThrow(InvitationNotFoundException::new);
+				.orElseThrow(NotFoundException::new);
 	}
 
 	private UserAccount accountOf(UUID userId) {

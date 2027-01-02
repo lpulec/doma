@@ -22,6 +22,8 @@ tags:
     description: Household invitations of the signed-in user
   - name: Household
     description: Households and their members
+  - name: Recipe
+    description: Recipes of a household, their ratings, labels and ingredient units
 security:
   - authCookie: []
 paths:
@@ -275,6 +277,191 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /households/{householdId}/recipes:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+    get:
+      tags: [Recipe]
+      operationId: listRecipes
+      summary: Recipes of a household, one page
+      description: |
+        Unrated recipes are last when sorting by rating, in both directions.
+        A page after the last one has no items.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/RecipeSort'
+        - $ref: '#/components/parameters/SortDirection'
+      responses:
+        '200':
+          description: The page of recipes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Recipe]
+      operationId: addRecipe
+      summary: Add a recipe
+      description: |
+        Any member with access. The signed-in user is stored as the one who added it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeRequest'
+      responses:
+        '201':
+          description: The recipe is added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/recipes/{recipeId}:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+      - $ref: '#/components/parameters/RecipeId'
+    get:
+      tags: [Recipe]
+      operationId: getRecipe
+      summary: A recipe with all its details
+      responses:
+        '200':
+          description: The recipe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Recipe]
+      operationId: updateRecipe
+      summary: Replace recipe details
+      description: |
+        Only the member who added the recipe and administrators. Who added it and the ratings do not change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeRequest'
+      responses:
+        '200':
+          description: The updated recipe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Recipe]
+      operationId: deleteRecipe
+      summary: Delete a recipe
+      description: |
+        Only the member who added the recipe and administrators. Permanent, including the ratings.
+      responses:
+        '204':
+          description: The recipe is deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /households/{householdId}/recipes/{recipeId}/rating:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+      - $ref: '#/components/parameters/RecipeId'
+    put:
+      tags: [Recipe]
+      operationId: rateRecipe
+      summary: Rate a recipe
+      description: |
+        Any member with access. Replaces the previous rating of the signed-in user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RatingRequest'
+      responses:
+        '200':
+          description: The rating of the recipe including the new one.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeRating'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /households/{householdId}/recipe-labels:
+    parameters:
+      - $ref: '#/components/parameters/HouseholdId'
+    get:
+      tags: [Recipe]
+      operationId: listRecipeLabels
+      summary: Labels stored in a household
+      description: |
+        A label is stored when a recipe with it is saved.
+      responses:
+        '200':
+          description: The labels.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipeLabels'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /ingredient-units:
+    get:
+      tags: [Recipe]
+      operationId: listIngredientUnits
+      summary: Units allowed for ingredients
+      responses:
+        '200':
+          description: The units.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngredientUnits'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 components:
   securitySchemes:
     authCookie:
@@ -303,6 +490,39 @@ components:
       schema:
         type: string
         format: uuid
+    RecipeId:
+      name: recipeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      description: Page number from 0.
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    PageSize:
+      name: size
+      in: query
+      description: Number of recipes per page.
+      schema:
+        type: integer
+        enum: [12, 24, 48]
+        default: 12
+    RecipeSort:
+      name: sort
+      in: query
+      schema:
+        $ref: '#/components/schemas/RecipeSort'
+    SortDirection:
+      name: direction
+      in: query
+      schema:
+        $ref: '#/components/schemas/SortDirection'
   responses:
     BadRequest:
       description: Invalid request (code `VALIDATION_FAILED`), see `errors`.
@@ -317,7 +537,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     Forbidden:
-      description: The user is not an administrator or the CSRF token is missing (code `FORBIDDEN`).
+      description: The user may not do this or the CSRF token is missing (code `FORBIDDEN`).
       content:
         application/problem+json:
           schema:
@@ -332,7 +552,7 @@ components:
     Conflict:
       description: |
         A business rule is broken (codes `EMAIL_ALREADY_USED`, `LAST_ADMIN`, `ALREADY_IN_HOUSEHOLD`), or
-        someone else has changed the same member at the same moment (code `CONCURRENT_CHANGE`).
+        someone else has changed the same member or recipe at the same moment (code `CONCURRENT_CHANGE`).
       content:
         application/problem+json:
           schema:
@@ -475,6 +695,191 @@ components:
           format: email
           maxLength: 254
           description: Compared case-insensitively, unique within the household.
+    RecipeSort:
+      type: string
+      enum: [NAME, CREATED, RATING]
+      default: CREATED
+    SortDirection:
+      type: string
+      enum: [ASC, DESC]
+      default: DESC
+    Difficulty:
+      type: string
+      enum: [LOW, MEDIUM, HIGH]
+    RecipePage:
+      type: object
+      required: [items, page, size, totalItems]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecipeSummary'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalItems:
+          type: integer
+          format: int64
+          description: Number of recipes on all pages.
+    RecipeSummary:
+      type: object
+      required: [id, name, labels, difficulty, portions, rating]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        labels:
+          type: array
+          items:
+            type: string
+        difficulty:
+          $ref: '#/components/schemas/Difficulty'
+        portions:
+          type: integer
+        rating:
+          $ref: '#/components/schemas/RatingSummary'
+    RatingSummary:
+      type: object
+      required: [count]
+      properties:
+        count:
+          type: integer
+        average:
+          type: number
+          description: Rounded to one decimal place. Missing when nobody has rated the recipe.
+    RecipeRating:
+      type: object
+      required: [count]
+      properties:
+        count:
+          type: integer
+        average:
+          type: number
+          description: Rounded to one decimal place. Missing when nobody has rated the recipe.
+        own:
+          type: integer
+          description: Stars given by the signed-in user. Missing when they have not rated the recipe.
+    Recipe:
+      type: object
+      required: [id, name, portions, difficulty, labels, ingredients, authorName, createdAt, rating, editable]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        portions:
+          type: integer
+        difficulty:
+          $ref: '#/components/schemas/Difficulty'
+        labels:
+          type: array
+          items:
+            type: string
+        ingredients:
+          type: array
+          description: In the order in which they were entered.
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        instructions:
+          type: string
+          description: Preparation steps.
+        notes:
+          type: string
+        authorName:
+          type: string
+          description: Name of the member who added the recipe. Kept after they lose access.
+        createdAt:
+          type: string
+          format: date-time
+        rating:
+          $ref: '#/components/schemas/RecipeRating'
+        editable:
+          type: boolean
+          description: Whether the signed-in user may edit and delete the recipe.
+    RecipeRequest:
+      type: object
+      description: All texts are trimmed before validation.
+      required: [name, portions, difficulty, labels, ingredients]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        portions:
+          type: integer
+          minimum: 1
+          maximum: 100
+        difficulty:
+          $ref: '#/components/schemas/Difficulty'
+        labels:
+          type: array
+          maxItems: 20
+          description: |
+            A label unknown in the household is stored. Labels are compared case-insensitively, the stored spelling wins.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+        ingredients:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        instructions:
+          type: string
+          maxLength: 10000
+          description: Preparation steps. An empty text is treated as missing.
+        notes:
+          type: string
+          maxLength: 10000
+          description: An empty text is treated as missing.
+    Ingredient:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        amount:
+          type: number
+          minimum: 0.01
+          maximum: 999999.99
+          description: At most 2 decimal places.
+        unit:
+          type: string
+          description: One of the units from `GET /ingredient-units`. Only together with an amount.
+    RatingRequest:
+      type: object
+      required: [stars]
+      properties:
+        stars:
+          type: integer
+          minimum: 1
+          maximum: 5
+    RecipeLabels:
+      type: object
+      required: [labels]
+      properties:
+        labels:
+          type: array
+          description: Sorted by name.
+          items:
+            type: string
+    IngredientUnits:
+      type: object
+      required: [units]
+      properties:
+        units:
+          type: array
+          description: In the order in which they are offered.
+          items:
+            type: string
     ProblemCode:
       type: string
       enum:
@@ -497,7 +902,7 @@ components:
       properties:
         field:
           type: string
-          description: Name of the request property.
+          description: Name of the request property, nested ones in the form `ingredients[0].amount`.
         code:
           $ref: '#/components/schemas/FieldErrorCode'
     Problem:

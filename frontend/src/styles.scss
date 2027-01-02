@@ -125,9 +125,19 @@ html {
   );
 
   --doma-shape-control: 16px;
+  --doma-shape-card: 20px;
   --doma-shape-panel: 28px;
   // The arch of a window or a door, shared by the logo, avatars and empty states.
   --doma-shape-arch: 50% 50% 25% 25%;
+  --doma-shape-tall-arch: 32px 32px 14px 14px;
+
+  // Icons need at least 3:1, the plain tertiary is too light for that.
+  --doma-star: light-dark(#9a6a00, #f5c451);
+
+  // At least 5:1 on both the page and the card. Always shown together with a word.
+  --doma-difficulty-low: light-dark(#2e7d32, #81c995);
+  --doma-difficulty-medium: light-dark(#b45309, #ffb870);
+  --doma-difficulty-high: light-dark(#b3261e, #ffb4ab);
 }
 
 body {
@@ -179,5 +189,11 @@ h1 {
 @media (width < 768px) {
   .cdk-overlay-container .mat-mdc-snack-bar-container {
     margin-bottom: 104px;
+    pointer-events: auto;
+  }
+
+  // The margin is inside the pane, which would block the navigation below the snackbar.
+  .cdk-overlay-pane:has(> .mat-mdc-snack-bar-container) {
+    pointer-events: none;
   }
 }
