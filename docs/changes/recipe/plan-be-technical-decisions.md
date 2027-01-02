@@ -1,11 +1,11 @@
 # BE plan: Technical decisions
 
-**Status: not started.** Technical decisions for implementing the rules in [plan-be.md](plan-be.md). The other inputs are the API contract from [plan-api.md](plan-api.md) and the coding rules in [STANDARDS_BACKEND.md](../../STANDARDS_BACKEND.md).
+**Status: in progress, the current state is in [STATUS.md](../../STATUS.md).** Technical decisions for implementing the rules in [plan-be.md](plan-be.md). The other inputs are the API contract from [plan-api.md](plan-api.md) and the coding rules in [STANDARDS_BACKEND.md](../../STANDARDS_BACKEND.md).
 
 ## Approved by the user
 
 - **Ratings are saved outside the `Recipe` aggregate**, through their own port. `STANDARDS_BACKEND.md` requires approval for this. Reason: members rate the same recipe independently, so one rating must neither load the whole recipe nor collide with its edit or with another rating.
-- **Lombok** is a new dependency, required by the new rule in `STANDARDS_BACKEND.md`. It is used in new classes only, existing ones are not rewritten in this change.
+- **Lombok** is a new dependency, required by the new rule in `STANDARDS_BACKEND.md`. It is used in new classes and replaces the hand-written getters and setters of the existing entities.
 
 ## Database
 
@@ -30,7 +30,7 @@ Migration `V6__recipe.sql`:
 
 ## Permissions
 
-- **Access:** every use case receives the user ID and `householdId` and verifies the membership with `HouseholdPort.findMembership`, which does not load the whole household. Without access it ends with `HouseholdNotFoundException`.
+- **Access:** every use case receives the user ID and `householdId` and verifies the membership with `HouseholdPort.findMembership`, which does not load the whole household. Without access it ends with `NotFoundException`.
 - **Separation of data:** a recipe is always looked up by both `recipeId` and `householdId`.
 - **Editing and deleting:** `Recipe` decides from the membership: the account is the author, or the member is an administrator. The same method fills in `editable`.
 
@@ -67,7 +67,7 @@ Migration `V6__recipe.sql`:
 
 ## Structure
 
-- `domain/model/`: `Recipe` (aggregate), `RecipeDetails`, `Ingredient`, `Difficulty`, `RecipeSummary`, `RecipePage`, `RatingSummary`, and the exceptions `RecipeNotFoundException`, `RecipeChangeForbiddenException` and one for an invalid ingredient that carries the field.
+- `domain/model/`: `Recipe` (aggregate), `RecipeDetails`, `Ingredient`, `Difficulty`, `RecipeSummary`, `RecipePage`, `RatingSummary`, and the exceptions `NotFoundException` (shared), `RecipeChangeForbiddenException` and one for an invalid ingredient that carries the field.
 - `ports/in/`: `AddRecipeUseCase`, `GetRecipeUseCase`, `ListRecipesUseCase`, `UpdateRecipeUseCase`, `DeleteRecipeUseCase`, `RateRecipeUseCase`, `ListLabelsUseCase`, `ListUnitsUseCase`.
 - `ports/out/`: `RecipePort`, `LabelPort`, `RecipeRatingPort`.
 - Persistence entities are separate from the domain, `RecipeMapper` and `RecipeWebMapper` map them.

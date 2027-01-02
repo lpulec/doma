@@ -10,7 +10,7 @@ import cz.pulec.doma.adapters.in.web.mapper.CurrentUserMapperImpl;
 import cz.pulec.doma.application.ports.in.AcceptInvitationUseCase;
 import cz.pulec.doma.application.ports.in.DeclineInvitationUseCase;
 import cz.pulec.doma.domain.model.AlreadyInHouseholdException;
-import cz.pulec.doma.domain.model.InvitationNotFoundException;
+import cz.pulec.doma.domain.model.NotFoundException;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -58,7 +58,7 @@ class InvitationControllerTest {
 	void foreignInvitationLooksLikeMissingOne() {
 		var strangerId = UUID.randomUUID();
 		var invitationId = UUID.randomUUID();
-		given(acceptInvitation.acceptInvitation(strangerId, invitationId)).willThrow(new InvitationNotFoundException());
+		given(acceptInvitation.acceptInvitation(strangerId, invitationId)).willThrow(new NotFoundException());
 
 		var response = answer(strangerId, invitationId, "accept");
 

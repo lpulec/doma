@@ -96,6 +96,7 @@ doma/
 - **DB migrations:** Flyway (`src/main/resources/db/migration`), `ddl-auto=validate`.
 - **Security:** Spring Security (`spring-boot-starter-security-oauth2-client`), its JWT library signs the sign-in token.
 - **Object mapping:** MapStruct 1.7 (annotation processor in `maven-compiler-plugin`).
+- **Boilerplate:** Lombok (without `@Data`), its processor runs before MapStruct with `lombok-mapstruct-binding`.
 - **API:** contract-first, a hand-written `docs/openapi/service.yaml` (OpenAPI 3.1). The backend generates the API interface from it (`openapi-generator-maven-plugin`, `interfaceOnly`), the frontend generates TypeScript types (`openapi-typescript`, script `npm run generate:api`).
 - **Backend tests:** integration tests (`*IT`, maven-failsafe) with Testcontainers (`postgres:19`).
 - **E2E:** Playwright against the mock server (port 4300), mobile, tablet and desktop viewports.

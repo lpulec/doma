@@ -26,7 +26,7 @@ public record Household(UUID id, String name, List<Member> members) {
 	}
 
 	public Membership membershipOf(UUID userId) {
-		return new Membership(id, name, memberOf(userId).orElseThrow(HouseholdNotFoundException::new));
+		return new Membership(id, name, memberOf(userId).orElseThrow(NotFoundException::new));
 	}
 
 	public void requireAdministrator(UUID userId) {
@@ -103,7 +103,7 @@ public record Household(UUID id, String name, List<Member> members) {
 		return members.stream()
 				.filter(member -> member.id().equals(memberId))
 				.findFirst()
-				.orElseThrow(MemberNotFoundException::new);
+				.orElseThrow(NotFoundException::new);
 	}
 
 	/** Returns the household where the invited member has access and is linked to the account. */
@@ -124,7 +124,7 @@ public record Household(UUID id, String name, List<Member> members) {
 		return members.stream()
 				.filter(member -> member.id().equals(invitationId) && member.isInvited(account))
 				.findFirst()
-				.orElseThrow(InvitationNotFoundException::new);
+				.orElseThrow(NotFoundException::new);
 	}
 
 	private Household replace(Member original, Member changed) {

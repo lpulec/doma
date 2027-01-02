@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import cz.pulec.doma.application.ports.out.HouseholdPort;
+import cz.pulec.doma.application.ports.out.RecipePort;
 import cz.pulec.doma.application.ports.out.UserAccountPort;
 import cz.pulec.doma.domain.model.AlreadyInHouseholdException;
 import cz.pulec.doma.domain.model.Household;
@@ -28,12 +29,14 @@ class InvitationServiceTest {
 
 	private final HouseholdPort householdPort = mock(HouseholdPort.class);
 	private final UserAccountPort userAccountPort = mock(UserAccountPort.class);
+	private final RecipePort recipePort = mock(RecipePort.class);
 	private final UserAccount jana = new UserAccount(UUID.randomUUID(), "jana@example.com", "google-jana");
 	private final UserAccount petra = new UserAccount(UUID.randomUUID(), "petra@example.com", "google-petra");
 	private final Member invitedJana = Member.added("Jana", MemberType.ADULT, MemberRole.MEMBER,
 			"jana@example.com");
 	private final Household novakovi = Household.found("Novákovi", petra, "Petra").add(invitedJana);
-	private final InvitationService service = new InvitationService(householdPort, userAccountPort);
+	private final InvitationService service = new InvitationService(householdPort, userAccountPort,
+			recipePort);
 
 	@Test
 	@DisplayName("The one where Jana accepts the invitation and the household is saved with her access.")
@@ -48,6 +51,17 @@ class InvitationServiceTest {
 		assertThat(membership).isEqualTo(new Membership(novakovi.id(), "Novákovi", janaWithAccess));
 		verify(householdPort).save(new Household(novakovi.id(), "Novákovi",
 				List.of(novakovi.members().getFirst(), janaWithAccess)));
+	}
+
+	@Test
+	@DisplayName("The one where Jana accepts under a new name and her older recipes get it.")
+	void acceptedMemberIsRenamedInTheirRecipes() {
+		given(userAccountPort.findById(jana.id())).willReturn(Optional.of(jana));
+		given(householdPort.findByInvitation(invitedJana.id())).willReturn(Optional.of(novakovi));
+
+		service.acceptInvitation(jana.id(), invitedJana.id());
+
+		verify(recipePort).renameAuthor(novakovi.id(), jana.id(), "Jana");
 	}
 
 	@Test

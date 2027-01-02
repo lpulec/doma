@@ -20,13 +20,12 @@ import cz.pulec.doma.domain.model.ChildCannotBeAdministratorException;
 import cz.pulec.doma.domain.model.EmailAlreadyUsedException;
 import cz.pulec.doma.domain.model.EmailRequiredException;
 import cz.pulec.doma.domain.model.Household;
-import cz.pulec.doma.domain.model.HouseholdNotFoundException;
 import cz.pulec.doma.domain.model.LastAdministratorException;
 import cz.pulec.doma.domain.model.Member;
 import cz.pulec.doma.domain.model.MemberDetails;
-import cz.pulec.doma.domain.model.MemberNotFoundException;
 import cz.pulec.doma.domain.model.MemberRole;
 import cz.pulec.doma.domain.model.MemberType;
+import cz.pulec.doma.domain.model.NotFoundException;
 import cz.pulec.doma.domain.model.UserAccount;
 import java.util.List;
 import java.util.UUID;
@@ -143,7 +142,7 @@ class HouseholdControllerTest {
 	@DisplayName("The one where someone without access to the household adds a member and finds no such household.")
 	void missingAccessLooksLikeMissingHousehold() {
 		given(addMember.addMember(any(), any(), any()))
-				.willThrow(new HouseholdNotFoundException());
+				.willThrow(new NotFoundException());
 
 		var response = post(UUID.randomUUID(), "/api/households/" + UUID.randomUUID() + "/members", """
 				{"name":"Tomáš","type":"ADULT","role":"MEMBER","email":"tomas@example.com"}""");
@@ -258,7 +257,7 @@ class HouseholdControllerTest {
 	@Test
 	@DisplayName("The one where Petra removes a member who is not in her household and does not find them.")
 	void unknownMemberIsNotFound() {
-		willThrow(new MemberNotFoundException()).given(removeMember).removeMember(any(), any(), any());
+		willThrow(new NotFoundException()).given(removeMember).removeMember(any(), any(), any());
 
 		var response = delete(UUID.randomUUID(),
 				"/api/households/" + UUID.randomUUID() + "/members/" + UUID.randomUUID());

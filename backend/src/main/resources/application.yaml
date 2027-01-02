@@ -16,3 +16,6 @@ doma:
   auth:
     # FE page that explains a failed Google sign-in, see docs/openapi/service.yaml
     google-failure-url: /prihlaseni?chyba=google
+  recipes:
+    # Units of ingredients, offered in this order. A removed unit must be replaced when a recipe is next edited.
+    units: [g, kg, ml, l, ks, lžička, lžíce, hrnek, špetka, balení, stroužek]

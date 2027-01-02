@@ -65,7 +65,7 @@ class HouseholdTest {
 		var household = Household.found("Novákovi", petra, "Petra").add(invitedJana);
 
 		assertThatThrownBy(() -> household.acceptInvitation(invitedJana.id(), stranger))
-				.isInstanceOf(InvitationNotFoundException.class);
+				.isInstanceOf(NotFoundException.class);
 	}
 
 	@Test
@@ -76,7 +76,7 @@ class HouseholdTest {
 				.acceptInvitation(invitedJana.id(), jana);
 
 		assertThatThrownBy(() -> accepted.acceptInvitation(invitedJana.id(), jana))
-				.isInstanceOf(InvitationNotFoundException.class);
+				.isInstanceOf(NotFoundException.class);
 	}
 
 	@Test
@@ -111,7 +111,7 @@ class HouseholdTest {
 		var household = Household.found("Novákovi", petra, "Petra").add(invitedJana);
 		var stranger = Household.found("Dvořákovi", jana, "Jana").members().getFirst();
 
-		assertThatThrownBy(() -> household.remove(stranger.id())).isInstanceOf(MemberNotFoundException.class);
+		assertThatThrownBy(() -> household.remove(stranger.id())).isInstanceOf(NotFoundException.class);
 	}
 
 	@Test
