@@ -30,7 +30,9 @@ cd backend && ./mvnw package && docker build -t doma-backend .
 ```
 The Dockerfile only packs the JAR, so build the JAR first.
 
-GitHub Actions (`.github/workflows/backend.yml`) tests the backend and builds the image on every pull request that changes it. A push to `main` also publishes `ghcr.io/lpulec/doma-backend` with the tags `latest` and `sha-<commit>` (`linux/amd64`).
+GitHub Actions (`.github/workflows/backend.yml`) tests the backend and builds the image on every pull request that changes it. A push to `main` also publishes `ghcr.io/lpulec/doma-backend` with the tags `latest` and `sha-<commit>` (`linux/amd64`). It then redeploys the service on render.com through its deploy hook, whose URL is in the repository secret `RENDER_DEPLOY_HOOK_BACKEND`.
+
+`.github/workflows/frontend.yml` lints, tests and builds the frontend on every pull request that changes it. A push to `main` then redeploys the frontend on render.com through the deploy hook in the secret `RENDER_DEPLOY_HOOK_FRONTEND`.
 
 The container listens on port 8080. Set the database with `DOMA_DB_URL`, `DOMA_DB_USER` and `DOMA_DB_PASSWORD`.
 
